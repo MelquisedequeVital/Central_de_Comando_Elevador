@@ -1,7 +1,21 @@
 package Elevador.alarmes;
 
 public class LampadaAlerta implements SistemaDeAlarme {
-    public void acionarAlarme() {
+    private boolean acesa = false;
 
+    @Override
+    public void acionarAlarme() {
+        this.acesa = true;
+    }
+
+    @Override
+    public void desativarAlarme() {
+        this.acesa = false;
+    }
+
+    @Override
+    public boolean isAtivo() {
+        return acesa;
     }
 }
+

@@ -1,7 +1,20 @@
 package Elevador.alarmes;
 
 public class TravaDeSeguranca implements SistemaDeAlarme {
-    public void acionarAlarme() {
+    private boolean travada = false;
 
+    @Override
+    public void acionarAlarme() {
+        this.travada = true;
+    }
+
+    @Override
+    public void desativarAlarme() {
+        this.travada = false;
+    }
+
+    @Override
+    public boolean isAtivo() {
+        return travada;
     }
 }

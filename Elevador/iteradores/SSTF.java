@@ -5,7 +5,7 @@ public class SSTF implements SchedulingIterator {
         return true;
     }
 
-    public void prox() {
-
+    public Integer prox() {
+        return null;
     }
 }

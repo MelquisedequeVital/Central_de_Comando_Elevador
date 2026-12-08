@@ -18,12 +18,17 @@ public class CentralElevador implements ElevadorInterface {
 
     private SchedulingIterator sheduling;
 
+    private static CentralElevador instancia;
+
     private CentralElevador() {
 
     }
 
-    public void getInstance() {
-
+    public static CentralElevador getInstance() {
+        if(instancia == null){
+            instancia = new CentralElevador();
+        }
+        return instancia;
     }
 
     public void enfileirarRequisicao(Integer andar) {
@@ -42,7 +47,7 @@ public class CentralElevador implements ElevadorInterface {
 
     }
 
-    public void addAlarme() {
+    public void addAlarme(SistemaDeAlarme alarme){
 
     }
 
