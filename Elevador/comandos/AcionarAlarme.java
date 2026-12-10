@@ -1,9 +1,8 @@
 package Elevador.comandos;
 
-import Elevador.CentralElevador;
-
-public class AcionarAlarme implements ComandoElevador {
+public class AcionarAlarme extends ComandoElevador {
+    @Override
     public void executar() {
-        CentralElevador.getInstance().notificarAlarme();
+        central.notificarAlarme();
     }
 }
