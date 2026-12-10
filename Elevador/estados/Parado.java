@@ -4,10 +4,6 @@ public class Parado implements EstadoElevador {
 
     @Override
     public void irParaProximoAndar(ElevadorContexto elevador) {
-        if (elevador.excedeuPeso()) {
-            elevador.abrirPorta(); // como num elevador real: porta aberta e não sai até alguém descer
-            return;
-        }
 
         Integer proximo = elevador.proximaRequisicao(); // pergunta pro iterador
         if (proximo == null) {

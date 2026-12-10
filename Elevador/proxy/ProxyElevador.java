@@ -4,7 +4,6 @@ import Elevador.CentralElevador;
 import Elevador.ElevadorInterface;
 import Elevador.chain.AutenticacaoElevador;
 import Elevador.chain.ElevadorChain;
-import Elevador.chain.LimitePeso;
 
 // fica na frente da CentralElevador: os comandos falam com o proxy achando que é a central
 // pedidos de andar passam pela corrente (autenticação -> peso) antes de chegar na central real
@@ -20,7 +19,6 @@ public class ProxyElevador implements ElevadorInterface {
     private ProxyElevador(CentralElevador central) {
         this.central = central;
         this.autenticacao = new AutenticacaoElevador();
-        this.autenticacao.setProximo(new LimitePeso(central));
         this.corrente = autenticacao; // a corrente começa pela autenticação
     }
 

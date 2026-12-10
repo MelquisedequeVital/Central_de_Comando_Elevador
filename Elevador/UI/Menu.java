@@ -49,22 +49,6 @@ public abstract class Menu implements UIObserver {
         }
     }
 
-    protected void entrarPeso(int kg) {
-        try {
-            central.entrarPeso(kg);
-        } catch (IllegalArgumentException e) {
-            mostrarMensagem(e.getMessage());
-        }
-    }
-
-    protected void sairPeso(int kg) {
-        try {
-            central.sairPeso(kg);
-        } catch (IllegalArgumentException e) {
-            mostrarMensagem(e.getMessage());
-        }
-    }
-
     protected void trocarAlgoritmo(AlgoritmoEscalonamento algoritmo) {
         central.setAlgoritmo(algoritmo);
         mostrarMensagem("Algoritmo de escalonamento: " + algoritmo.getClass().getSimpleName());

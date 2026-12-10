@@ -1,13 +1,12 @@
 package Elevador.UI;
 
+import Elevador.comandos.AcionarAlarme;
+import Elevador.comandos.DesativarAlarme;
+import Elevador.comandos.IrParaOAndar;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
-
-import Elevador.comandos.AcionarAlarme;
-import Elevador.comandos.DesativarAlarme;
-import Elevador.comandos.IrParaOAndar;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 public class MenuConsole extends Menu {
@@ -15,8 +14,8 @@ public class MenuConsole extends Menu {
     private static final int PAUSA_ENTRE_PASSOS_MS = 1200;
 
     private final Scanner entrada = new Scanner(System.in);
-    private PainelInfo ultimoPainel;                         // pra redesenhar quando chega um aviso
-    private final List<String> avisos = new ArrayList<>();   // ficam na tela até a próxima ação
+    private PainelInfo ultimoPainel; // pra redesenhar quando chega um aviso
+    private final List<String> avisos = new ArrayList<>(); // ficam na tela até a próxima ação
 
     // ---------- UIObserver: como mostrar ----------
 
@@ -70,7 +69,8 @@ public class MenuConsole extends Menu {
 
     // ---------- Menu: como rodar ----------
 
-    // o passageiro só vê o que um elevador real oferece: botões de andar e emergência
+    // o passageiro só vê o que um elevador real oferece: botões de andar e
+    // emergência
     // o resto (peso, cartão, algoritmo) é configurado fora do menu
     @Override
     public void iniciar() {
@@ -92,10 +92,16 @@ public class MenuConsole extends Menu {
             return false; // fim da entrada
         }
         switch (opcao.trim()) {
-            case "1": pedirAndares(); break;
-            case "2": apertar(new AcionarAlarme()); break;
-            case "0": return false;
-            default: mostrarMensagem("Opção inválida: " + opcao);
+            case "1":
+                pedirAndares();
+                break;
+            case "2":
+                apertar(new AcionarAlarme());
+                break;
+            case "0":
+                return false;
+            default:
+                mostrarMensagem("Opção inválida: " + opcao);
         }
         return true;
     }
@@ -114,8 +120,10 @@ public class MenuConsole extends Menu {
                 apertar(new DesativarAlarme());
                 executarAteParar(); // retoma os pedidos que ficaram pendentes
                 break;
-            case "0": return false;
-            default: mostrarMensagem("Opção inválida: " + opcao);
+            case "0":
+                return false;
+            default:
+                mostrarMensagem("Opção inválida: " + opcao);
         }
         return true;
     }
@@ -141,7 +149,8 @@ public class MenuConsole extends Menu {
         executarAteParar();
     }
 
-    // cada nova entrada do usuário é uma nova ação: os avisos da ação anterior somem
+    // cada nova entrada do usuário é uma nova ação: os avisos da ação anterior
+    // somem
     private String lerLinha(String pergunta) {
         System.out.print(pergunta);
         String linha = entrada.hasNextLine() ? entrada.nextLine() : null;
@@ -150,12 +159,12 @@ public class MenuConsole extends Menu {
     }
 
     // ---------- desenho do painel (formato do enunciado) ----------
-    //   +-----------------+
-    //   | 5  8  6  2      |
-    //   +-----------------+
-    //   |  subindo  [ 3 ] |
-    //   +-----------------+
-    //   porta: fechada | carga: 150/600 kg | alarmes: nenhum
+    // +-----------------+
+    // | 5 8 6 2 |
+    // +-----------------+
+    // | subindo [ 3 ] |
+    // +-----------------+
+    // porta: fechada | carga: 150/600 kg | alarmes: nenhum
 
     private String desenharPainel(PainelInfo info) {
         String lista = juntar(info.getRequisicoes());
@@ -170,20 +179,20 @@ public class MenuConsole extends Menu {
         sb.append(linhaDaCaixa(status, largura)).append('\n');
         sb.append(borda).append('\n');
         sb.append("porta: ").append(info.isPortaAberta() ? "aberta" : "fechada");
-        sb.append(" | carga: ").append(info.getPesoAtual()).append('/').append(info.getCapacidadeMaxima()).append(" kg");
-        if (info.excedeuPeso()) {
-            sb.append(" (EXCESSO DE PESO)");
-        }
         sb.append(" | alarmes: ").append(info.emAlarme() ? String.join(", ", info.getAlarmesAtivos()) : "nenhum");
         return sb.toString();
     }
 
     private String textoDoStatus(PainelInfo info) {
         switch (info.getStatus()) {
-            case "Subindo": return "subindo";
-            case "Descendo": return "descendo";
-            case "Emergencia": return "EMERGÊNCIA";
-            default: return "Atual"; // parado: o enunciado mostra "Atual [ 5 ]"
+            case "Subindo":
+                return "subindo";
+            case "Descendo":
+                return "descendo";
+            case "Emergencia":
+                return "EMERGÊNCIA";
+            default:
+                return "Atual"; // parado: o enunciado mostra "Atual [ 5 ]"
         }
     }
 

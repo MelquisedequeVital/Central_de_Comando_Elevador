@@ -1,10 +1,9 @@
 package Elevador.estados;
 
+import Elevador.iteradores.SchedulingIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import Elevador.iteradores.SchedulingIterator;
 
 public class ElevadorContexto {
     private static final int TERREO = 0;
@@ -12,25 +11,20 @@ public class ElevadorContexto {
     private EstadoElevador estado = new Parado();
     private SchedulingIterator algoritmo;
 
-    private final int ultimoAndar;          // definido na criação, não muda depois
-    private int andarAtual = TERREO;        // enunciado: começa parado no térreo
-    private int destino = TERREO;           // andar para onde o elevador está indo agora
+    private final int ultimoAndar; // definido na criação, não muda depois
+    private int andarAtual = TERREO; // enunciado: começa parado no térreo
+    private int destino = TERREO; // andar para onde o elevador está indo agora
     private final List<Integer> requisicoes = new ArrayList<>();
-    private boolean portaAberta = true;     // enunciado: parado = porta aberta
+    private boolean portaAberta = true; // enunciado: parado = porta aberta
 
     // "sensor de carga" da cabine: mede o peso total, não sabe quem está dentro
-    private final int capacidadeMaxima;     // em kg, definido na criação
     private int pesoAtual = 0;
 
-    public ElevadorContexto(int ultimoAndar, int capacidadeMaxima) {
+    public ElevadorContexto(int ultimoAndar) {
         if (ultimoAndar < 1) {
             throw new IllegalArgumentException("O prédio precisa ter pelo menos 1 andar além do térreo");
         }
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("A capacidade máxima precisa ser maior que zero");
-        }
         this.ultimoAndar = ultimoAndar;
-        this.capacidadeMaxima = capacidadeMaxima;
     }
 
     // um "tique" do elevador: quem decide o que acontece é o estado atual
@@ -76,7 +70,8 @@ public class ElevadorContexto {
         portaAberta = true;
     }
 
-    // volta a ficar Parado: no próximo passo o Parado pergunta ao iterador pra onde ir
+    // volta a ficar Parado: no próximo passo o Parado pergunta ao iterador pra onde
+    // ir
     public void destravar() {
         if (estaEmEmergencia()) {
             setEstado(new Parado());
@@ -89,7 +84,8 @@ public class ElevadorContexto {
 
     // ---------- porta ----------
 
-    // os estados abrem/fecham sozinhos; pelo botão, a porta só abre com o elevador parado
+    // os estados abrem/fecham sozinhos; pelo botão, a porta só abre com o elevador
+    // parado
     public void abrirPorta() {
         if (estaParado()) {
             portaAberta = true;
@@ -119,19 +115,6 @@ public class ElevadorContexto {
                     "Não dá pra sair " + kg + " kg com " + pesoAtual + " kg na cabine");
         }
         pesoAtual -= kg;
-    }
-
-    // exatamente na capacidade ainda pode; só passar dela bloqueia
-    public boolean excedeuPeso() {
-        return pesoAtual > capacidadeMaxima;
-    }
-
-    public int getPesoAtual() {
-        return pesoAtual;
-    }
-
-    public int getCapacidadeMaxima() {
-        return capacidadeMaxima;
     }
 
     // ---------- andar ----------
