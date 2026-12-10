@@ -56,6 +56,7 @@ public class CentralElevador implements ElevadorInterface {
         return elevador.temRequisicoes() || !elevador.estaParado();
     }
 
+    @Override
     public void adicionarRequisicao(int andar) {
         elevador.adicionarRequisicao(andar);
         notificarUI();
@@ -121,6 +122,7 @@ public class CentralElevador implements ElevadorInterface {
         notificarUI();
     }
 
+    @Override
     public void desativarAlarme() {
         for (SistemaDeAlarme alarme : alarmes) {
             alarme.desativarAlarme();

@@ -1,13 +1,16 @@
 package Elevador.comandos;
 
-import Elevador.CentralElevador;
+import Elevador.ElevadorInterface;
+import Elevador.proxy.ProxyElevador;
 
 public abstract class ComandoElevador {
 
-    protected final CentralElevador central;
+    // os comandos falam com o proxy, que verifica (autenticação, peso) antes de repassar à central
+    // como o proxy implementa a mesma interface, os comandos não percebem a diferença
+    protected final ElevadorInterface central;
 
     protected ComandoElevador() {
-        this.central = CentralElevador.getInstance();
+        this.central = ProxyElevador.getInstance();
     }
 
     public abstract void executar();
