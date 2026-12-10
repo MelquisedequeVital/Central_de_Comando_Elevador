@@ -59,6 +59,26 @@ public class ElevadorContexto {
         return estado instanceof Parado;
     }
 
+    // ---------- emergência ----------
+
+    // para no andar atual e abre a porta pras pessoas saírem
+    // os pedidos continuam na lista e são atendidos depois de destravar
+    public void travar() {
+        setEstado(new Emergencia());
+        portaAberta = true;
+    }
+
+    // volta a ficar Parado: no próximo passo o Parado pergunta ao iterador pra onde ir
+    public void destravar() {
+        if (estaEmEmergencia()) {
+            setEstado(new Parado());
+        }
+    }
+
+    public boolean estaEmEmergencia() {
+        return estado instanceof Emergencia;
+    }
+
     // ---------- porta ----------
 
     // os estados abrem/fecham sozinhos; pelo botão, a porta só abre com o elevador parado
