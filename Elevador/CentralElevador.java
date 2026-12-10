@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import Elevador.UI.PainelInfo;
 import Elevador.UI.UIObserver;
 import Elevador.alarmes.SistemaDeAlarme;
 import Elevador.estados.ElevadorContexto;
@@ -48,10 +49,13 @@ public class CentralElevador implements ElevadorInterface {
     }
 
     // ainda tem algo pra fazer? (pedidos pendentes ou elevador em movimento)
-    // travado em emergência não conta: ele não vai andar até alguém desativar o alarme
+    // travado em emergência ou parado com excesso de peso não conta: ele não vai andar
     public boolean temTrabalho() {
         if (elevador.estaEmEmergencia()) {
             return false;
+        }
+        if (elevador.estaParado() && elevador.excedeuPeso()) {
+            return false; // não sai enquanto alguém não descer
         }
         return elevador.temRequisicoes() || !elevador.estaParado();
     }
@@ -150,16 +154,40 @@ public class CentralElevador implements ElevadorInterface {
         this.uiObservadores.add(observador);
     }
 
+    // monta a "foto" do elevador e entrega pra todas as UIs registradas
     public void notificarUI() {
+        PainelInfo info = criarPainelInfo();
         for (UIObserver observador : uiObservadores) {
-            observador.atualizaInterface();
+            observador.atualizaInterface(info);
         }
+    }
+
+    private PainelInfo criarPainelInfo() {
+        List<String> alarmesAtivos = new ArrayList<>();
+        for (SistemaDeAlarme alarme : alarmes) {
+            if (alarme.isAtivo()) {
+                alarmesAtivos.add(alarme.getClass().getSimpleName());
+            }
+        }
+        return new PainelInfo(
+                elevador.getAndarAtual(),
+                elevador.getUltimoAndar(),
+                getStatus(),
+                elevador.getRequisicoes(),
+                elevador.isPortaAberta(),
+                elevador.getPesoAtual(),
+                elevador.getCapacidadeMaxima(),
+                alarmesAtivos);
     }
 
     // ---------- leitura (para a UI montar o painel) ----------
 
     public int getAndarAtual() {
         return elevador.getAndarAtual();
+    }
+
+    public int getUltimoAndar() {
+        return elevador.getUltimoAndar();
     }
 
     public List<Integer> getRequisicoes() {
