@@ -17,24 +17,24 @@ public class CentralElevador implements ElevadorInterface {
     private final List<UIObserver> uiObservadores = new ArrayList<>();
     private final List<SistemaDeAlarme> alarmes = new ArrayList<>();
 
-    private CentralElevador(int ultimoAndar) {
-        this.elevador = new ElevadorContexto(ultimoAndar);
+    private CentralElevador(int ultimoAndar, int capacidadeMaximaKg) {
+        this.elevador = new ElevadorContexto(ultimoAndar, capacidadeMaximaKg);
     }
 
     // ---------- singleton ----------
 
-    // chamado uma vez no início: o número de andares não muda depois (enunciado)
-    public static CentralElevador iniciar(int ultimoAndar) {
+    // chamado uma vez no início: andares e capacidade não mudam depois (enunciado)
+    public static CentralElevador iniciar(int ultimoAndar, int capacidadeMaximaKg) {
         if (instancia != null) {
             throw new IllegalStateException("A central já foi iniciada");
         }
-        instancia = new CentralElevador(ultimoAndar);
+        instancia = new CentralElevador(ultimoAndar, capacidadeMaximaKg);
         return instancia;
     }
 
     public static CentralElevador getInstance() {
         if (instancia == null) {
-            throw new IllegalStateException("Chame CentralElevador.iniciar(ultimoAndar) antes de usar a central");
+            throw new IllegalStateException("Chame CentralElevador.iniciar(ultimoAndar, capacidadeMaximaKg) antes de usar a central");
         }
         return instancia;
     }
@@ -56,6 +56,7 @@ public class CentralElevador implements ElevadorInterface {
         return elevador.temRequisicoes() || !elevador.estaParado();
     }
 
+    @Override
     public void adicionarRequisicao(int andar) {
         elevador.adicionarRequisicao(andar);
         notificarUI();
@@ -66,6 +67,30 @@ public class CentralElevador implements ElevadorInterface {
     public void setAlgoritmo(AlgoritmoEscalonamento algoritmo) {
         algoritmo.setContexto(elevador);
         elevador.setAlgoritmo(algoritmo);
+    }
+
+    // ---------- peso (mock do sensor de carga) ----------
+
+    public void entrarPeso(int kg) {
+        elevador.entrarPeso(kg);
+        notificarUI();
+    }
+
+    public void sairPeso(int kg) {
+        elevador.sairPeso(kg);
+        notificarUI();
+    }
+
+    public boolean excedeuPeso() {
+        return elevador.excedeuPeso();
+    }
+
+    public int getPesoAtual() {
+        return elevador.getPesoAtual();
+    }
+
+    public int getCapacidadeMaxima() {
+        return elevador.getCapacidadeMaxima();
     }
 
     // ---------- porta ----------
@@ -97,6 +122,7 @@ public class CentralElevador implements ElevadorInterface {
         notificarUI();
     }
 
+    @Override
     public void desativarAlarme() {
         for (SistemaDeAlarme alarme : alarmes) {
             alarme.desativarAlarme();
