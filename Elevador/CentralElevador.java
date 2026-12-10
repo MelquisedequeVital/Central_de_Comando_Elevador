@@ -1,6 +1,7 @@
 package Elevador;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import Elevador.UI.UIObserver;
@@ -47,7 +48,11 @@ public class CentralElevador implements ElevadorInterface {
     }
 
     // ainda tem algo pra fazer? (pedidos pendentes ou elevador em movimento)
+    // travado em emergência não conta: ele não vai andar até alguém desativar o alarme
     public boolean temTrabalho() {
+        if (elevador.estaEmEmergencia()) {
+            return false;
+        }
         return elevador.temRequisicoes() || !elevador.estaParado();
     }
 
@@ -83,11 +88,34 @@ public class CentralElevador implements ElevadorInterface {
         this.alarmes.add(alarme);
     }
 
+    // botão de emergência: avisa todos os observadores (alarme, lâmpada, trava)
     @Override
     public void notificarAlarme() {
         for (SistemaDeAlarme alarme : alarmes) {
             alarme.acionarAlarme();
         }
+        notificarUI();
+    }
+
+    public void desativarAlarme() {
+        for (SistemaDeAlarme alarme : alarmes) {
+            alarme.desativarAlarme();
+        }
+        notificarUI();
+    }
+
+    // chamados pela TravaDeSeguranca
+    public void travarElevador() {
+        elevador.travar();
+    }
+
+    public void destravarElevador() {
+        elevador.destravar();
+    }
+
+    // pra UI mostrar quais dispositivos estão ligados
+    public List<SistemaDeAlarme> getAlarmes() {
+        return Collections.unmodifiableList(alarmes);
     }
 
     // ---------- UI (observer) ----------
@@ -113,7 +141,7 @@ public class CentralElevador implements ElevadorInterface {
     }
 
     public String getStatus() {
-        return elevador.getEstado().getClass().getSimpleName(); // "Parado", "Subindo", "Descendo"
+        return elevador.getEstado().getClass().getSimpleName(); // "Parado", "Subindo", "Descendo", "Emergencia"
     }
 
     public boolean isPortaAberta() {
