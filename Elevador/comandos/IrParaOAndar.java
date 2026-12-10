@@ -10,7 +10,7 @@ public class IrParaOAndar extends ComandoElevador {
 
     @Override
     public void executar() {
-        central.enfileirarRequisicao(this);
+        central.adicionarRequisicao(andar);
     }
 
     public int getAndar(){
