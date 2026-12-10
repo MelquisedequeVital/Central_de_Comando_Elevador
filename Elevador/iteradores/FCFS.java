@@ -1,25 +1,24 @@
 package Elevador.iteradores;
 
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Queue;
+import Elevador.estados.ElevadorContexto;
 
 public class FCFS implements SchedulingIterator {
-    private final Queue<Integer> fila;
-    // literalmente uma fila pro algoritmo de fila
-    // se tiver problema eu faço com list mesmo
-    
-    public FCFS(List<Integer> requisicoes){
-        this.fila = new LinkedList<>(requisicoes);
+    // não guarda cópia: lê sempre a lista "viva" do contexto,
+    // assim um pedido feito no meio do caminho já entra na fila
+    private final ElevadorContexto elevador;
+
+    public FCFS(ElevadorContexto elevador) {
+        this.elevador = elevador;
     }
+
     @Override
     public boolean temProx() {
-        return !fila.isEmpty();
+        return elevador.temRequisicoes();
     }
+
     @Override
     public Integer prox() {
-        return fila.poll();
+        // o primeiro que chegou; não remove, quem remove é o estado ao chegar no andar
+        return elevador.getRequisicoes().get(0);
     }
 }
-
-//só consegui implementar esse pq era o mais simples kk
