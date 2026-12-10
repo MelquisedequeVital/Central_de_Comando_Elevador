@@ -1,21 +1,9 @@
 package Elevador.iteradores;
 
-import Elevador.estados.ElevadorContexto;
-
-public class SCAN implements SchedulingIterator {
+public class SCAN extends AlgoritmoEscalonamento {
     private static final int TERREO = 0;
 
-    private final ElevadorContexto elevador;
     private boolean subindo = true; // sentido da varredura (começa subindo, como no enunciado)
-
-    public SCAN(ElevadorContexto elevador) {
-        this.elevador = elevador;
-    }
-
-    @Override
-    public boolean temProx() {
-        return elevador.temRequisicoes();
-    }
 
     @Override
     public Integer prox() {
@@ -42,7 +30,7 @@ public class SCAN implements SchedulingIterator {
     private Integer proximoNoSentido() {
         Integer melhor = null;
 
-        for (Integer andar : elevador.getRequisicoes()) {
+        for (Integer andar : contexto.getRequisicoes()) {
             if (estaNoCaminho(andar) && (melhor == null || distancia(andar) < distancia(melhor))) {
                 melhor = andar;
             }
@@ -51,16 +39,16 @@ public class SCAN implements SchedulingIterator {
     }
 
     private boolean estaNoCaminho(int andar) {
-        int andarAtual = elevador.getAndarAtual();
+        int andarAtual = contexto.getAndarAtual();
         return subindo ? andar >= andarAtual : andar <= andarAtual;
     }
 
     private int distancia(int andar) {
-        return Math.abs(andar - elevador.getAndarAtual());
+        return Math.abs(andar - contexto.getAndarAtual());
     }
 
     private int extremoDoSentido() {
-        return subindo ? elevador.getUltimoAndar() : TERREO;
+        return subindo ? contexto.getUltimoAndar() : TERREO;
     }
 
     private void inverterSentido() {
@@ -68,6 +56,6 @@ public class SCAN implements SchedulingIterator {
     }
 
     private boolean estaNoAndar(int andar) {
-        return elevador.getAndarAtual() == andar;
+        return contexto.getAndarAtual() == andar;
     }
 }

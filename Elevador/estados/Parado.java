@@ -12,11 +12,14 @@ public class Parado implements EstadoElevador {
         elevador.setDestino(proximo);
 
         if (proximo > elevador.getAndarAtual()) {
+            elevador.fecharPorta(); // enunciado: porta fecha ao iniciar o percurso
             elevador.setEstado(new Subindo());
         } else if (proximo < elevador.getAndarAtual()) {
+            elevador.fecharPorta();
             elevador.setEstado(new Descendo());
         } else {
             elevador.removerRequisicao(proximo); // pediram o andar onde ele já está
+            elevador.abrirPorta();
         }
     }
 }

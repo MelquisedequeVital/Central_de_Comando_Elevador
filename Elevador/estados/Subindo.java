@@ -9,6 +9,7 @@ public class Subindo implements EstadoElevador {
         if (elevador.chegouNoDestino()) {
             elevador.removerRequisicao(elevador.getDestino());
             elevador.setEstado(new Parado());
+            elevador.abrirPorta(); // enunciado: porta abre ao chegar no destino
         }
     }
 }

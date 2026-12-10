@@ -2,24 +2,12 @@ package Elevador.iteradores;
 
 import java.util.List;
 
-import Elevador.estados.ElevadorContexto;
-
-public class SSTF implements SchedulingIterator {
-    private final ElevadorContexto elevador;
-
-    public SSTF(ElevadorContexto elevador) {
-        this.elevador = elevador;
-    }
-
-    @Override
-    public boolean temProx() {
-        return elevador.temRequisicoes();
-    }
+public class SSTF extends AlgoritmoEscalonamento {
 
     @Override
     public Integer prox() {
         // não remove, quem remove é o estado ao chegar no andar
-        return maisProximo(elevador.getRequisicoes(), elevador.getAndarAtual());
+        return maisProximo(contexto.getRequisicoes(), contexto.getAndarAtual());
     }
 
     // percorre os pedidos e devolve o que está mais perto do andar atual

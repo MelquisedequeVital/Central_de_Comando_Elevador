@@ -1,73 +1,122 @@
 package Elevador;
 
 import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Queue;
 
 import Elevador.UI.UIObserver;
 import Elevador.alarmes.SistemaDeAlarme;
-import Elevador.comandos.ComandoElevador;
-import Elevador.iteradores.SchedulingIterator;
+import Elevador.estados.ElevadorContexto;
+import Elevador.iteradores.AlgoritmoEscalonamento;
 
 public class CentralElevador implements ElevadorInterface {
 
-    Queue<ComandoElevador> filaRequisicoes = new LinkedList<>();
-    private List<UIObserver> uiObservadores = new ArrayList<>();
-    private List<SistemaDeAlarme> alarmes = new ArrayList<>();
-    private boolean portaEstaAberta = false;
-
-    private SchedulingIterator scheduling;
-
     private static CentralElevador instancia;
 
-    private CentralElevador() {
+    private final ElevadorContexto elevador;
+    private final List<UIObserver> uiObservadores = new ArrayList<>();
+    private final List<SistemaDeAlarme> alarmes = new ArrayList<>();
 
+    private CentralElevador(int ultimoAndar) {
+        this.elevador = new ElevadorContexto(ultimoAndar);
+    }
+
+    // ---------- singleton ----------
+
+    // chamado uma vez no início: o número de andares não muda depois (enunciado)
+    public static CentralElevador iniciar(int ultimoAndar) {
+        if (instancia != null) {
+            throw new IllegalStateException("A central já foi iniciada");
+        }
+        instancia = new CentralElevador(ultimoAndar);
+        return instancia;
     }
 
     public static CentralElevador getInstance() {
-        if(instancia == null){
-            instancia = new CentralElevador();
+        if (instancia == null) {
+            throw new IllegalStateException("Chame CentralElevador.iniciar(ultimoAndar) antes de usar a central");
         }
         return instancia;
     }
 
-    public void enfileirarRequisicao(ComandoElevador requisicao) {
-        this.filaRequisicoes.add(requisicao);
+    // ---------- movimento ----------
 
+    // um "tique" da simulação: o elevador anda (ou decide pra onde ir) e a UI é avisada
+    public void irParaProximoAndar() {
+        elevador.irParaProximoAndar();
+        notificarUI();
     }
 
-    public void setIteratorScheduling(SchedulingIterator iterador) {
-        this.scheduling = iterador;
+    // ainda tem algo pra fazer? (pedidos pendentes ou elevador em movimento)
+    public boolean temTrabalho() {
+        return elevador.temRequisicoes() || !elevador.estaParado();
     }
 
+    public void adicionarRequisicao(int andar) {
+        elevador.adicionarRequisicao(andar);
+        notificarUI();
+    }
+
+    // ex.: central.setAlgoritmo(new SSTF())
+    // a central entrega o contexto pro algoritmo, assim quem está de fora não precisa conhecê-lo
+    public void setAlgoritmo(AlgoritmoEscalonamento algoritmo) {
+        algoritmo.setContexto(elevador);
+        elevador.setAlgoritmo(algoritmo);
+    }
+
+    // ---------- porta ----------
+
+    @Override
     public void abrirPorta() {
-
-        this.portaEstaAberta = true;
-
+        elevador.abrirPorta();
+        notificarUI();
     }
 
+    @Override
     public void fecharPorta() {
-        this.portaEstaAberta = false;
+        elevador.fecharPorta();
+        notificarUI();
     }
 
-    public void addAlarme(SistemaDeAlarme alarme){
+    // ---------- alarmes ----------
+
+    public void addAlarme(SistemaDeAlarme alarme) {
         this.alarmes.add(alarme);
-
     }
 
+    @Override
     public void notificarAlarme() {
-
-        for(SistemaDeAlarme obs: alarmes){
-            obs.acionarAlarme();
+        for (SistemaDeAlarme alarme : alarmes) {
+            alarme.acionarAlarme();
         }
     }
 
-    public void addUIObserver() {
+    // ---------- UI (observer) ----------
 
+    public void addUIObserver(UIObserver observador) {
+        this.uiObservadores.add(observador);
     }
 
     public void notificarUI() {
+        for (UIObserver observador : uiObservadores) {
+            observador.atualizaInterface();
+        }
+    }
 
+    // ---------- leitura (para a UI montar o painel) ----------
+
+    public int getAndarAtual() {
+        return elevador.getAndarAtual();
+    }
+
+    public List<Integer> getRequisicoes() {
+        return elevador.getRequisicoes();
+    }
+
+    public String getStatus() {
+        return elevador.getEstado().getClass().getSimpleName(); // "Parado", "Subindo", "Descendo"
+    }
+
+    public boolean isPortaAberta() {
+        return elevador.isPortaAberta();
     }
 }

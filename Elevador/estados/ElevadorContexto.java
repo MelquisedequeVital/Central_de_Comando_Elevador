@@ -16,6 +16,7 @@ public class ElevadorContexto {
     private int andarAtual = TERREO;        // enunciado: começa parado no térreo
     private int destino = TERREO;           // andar para onde o elevador está indo agora
     private final List<Integer> requisicoes = new ArrayList<>();
+    private boolean portaAberta = true;     // enunciado: parado = porta aberta
 
     public ElevadorContexto(int ultimoAndar) {
         if (ultimoAndar < 1) {
@@ -52,6 +53,27 @@ public class ElevadorContexto {
 
     public EstadoElevador getEstado() {
         return estado;
+    }
+
+    public boolean estaParado() {
+        return estado instanceof Parado;
+    }
+
+    // ---------- porta ----------
+
+    // os estados abrem/fecham sozinhos; pelo botão, a porta só abre com o elevador parado
+    public void abrirPorta() {
+        if (estaParado()) {
+            portaAberta = true;
+        }
+    }
+
+    public void fecharPorta() {
+        portaAberta = false;
+    }
+
+    public boolean isPortaAberta() {
+        return portaAberta;
     }
 
     // ---------- andar ----------
