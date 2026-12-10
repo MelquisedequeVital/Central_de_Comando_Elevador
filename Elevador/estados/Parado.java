@@ -2,17 +2,21 @@ package Elevador.estados;
 
 public class Parado implements EstadoElevador {
 
-    public void subir(ElevadorContexto elevador) {
-        elevador.setEstado(new Subindo());
-        System.out.println("Descendoooo");
-    }
+    @Override
+    public void irParaProximoAndar(ElevadorContexto elevador) {
+        Integer proximo = elevador.proximaRequisicao(); // pergunta pro iterador
+        if (proximo == null) {
+            return; // nada pra atender, continua parado
+        }
 
-    public void descer(ElevadorContexto elevador) {
-        elevador.setEstado(new Subindo());
-        System.out.println("Subindooooo");
-    }
+        elevador.setDestino(proximo);
 
-    public void parar(ElevadorContexto elevador) {
-        System.out.println("Permanece parado");
+        if (proximo > elevador.getAndarAtual()) {
+            elevador.setEstado(new Subindo());
+        } else if (proximo < elevador.getAndarAtual()) {
+            elevador.setEstado(new Descendo());
+        } else {
+            elevador.removerRequisicao(proximo); // pediram o andar onde ele já está
+        }
     }
 }
