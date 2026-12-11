@@ -163,7 +163,7 @@ A única classe que escreve no console é a `MenuConsole`. O resto do sistema co
 
 ## Padrões de projeto utilizados
 
-São **7 padrões**. Uma explicação mais detalhada, com trechos de código, está no artefato da equipe *Padrões do elevador*.
+São **6 padrões**. Uma explicação mais detalhada, com trechos de código, está no artefato da equipe *Padrões do elevador*.
 
 | Padrão | Onde | Para quê |
 |---|---|---|
@@ -173,7 +173,6 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | **State** | `estados/`: `ElevadorContexto`, `EstadoElevador`, `Parado`, `Subindo`, `Descendo`, `Emergencia` | O "próximo passo" do elevador muda conforme o estado, sem cadeias de `if`. As regras da porta ficam no estado certo. |
 | **Iterator / Strategy** | `iteradores/`: `SchedulingIterator` (`temProx` / `prox`), `AlgoritmoEscalonamento` (abstrato), `FCFS`, `SSTF`, `SCAN` | Cada algoritmo percorre a lista de pedidos numa ordem diferente e pode ser trocado com `central.setAlgoritmo(...)` sem alterar a central. |
 | **Observer** | `UI/UIObserver` (tela) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. |
-| **Template Method** | `simulacao/Simulacao` (abstrata): `executar()` é o método-modelo (`final`) e chama o passo abstrato `roteiro()` | O "esqueleto" de toda simulação (preparar o elevador, anunciar o título, rodar, mostrar o fim ou o erro) fica num só lugar; cada simulação concreta escreve apenas o seu roteiro. |
 
 ---
 
@@ -238,7 +237,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o motor (thread que anda um andar a cada 1,2 s). É a única classe que imprime. |
 | `PainelInfo` | "Foto" imutável do elevador entregue à tela. |
 
-### `simulacao` (Template Method)
+### `simulacao` (simulações prontas)
 
 | Classe | Papel |
 |---|---|
@@ -280,7 +279,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Exceções | `RequisicaoNegadaException` (andar restrito, senha errada); `IllegalArgumentException` (andar fora do prédio, botão ↑/↓ que não existe); `IllegalStateException` (central não iniciada ou iniciada duas vezes, movimento além dos limites). O menu captura e mostra a mensagem, sem derrubar o programa. |
 | Reuso | Classes base abstratas `ComandoElevador`, `AlgoritmoEscalonamento` e `Simulacao` concentram o código comum. |
 | Baixo acoplamento | A central não conhece o console nem os alarmes concretos; os algoritmos não conhecem os estados. |
-| Mínimo de 5 padrões | 7 padrões (ver tabela acima). |
+| Mínimo de 5 padrões | 6 padrões (ver tabela acima). |
 | Sem `System.out.println` nos métodos do modelo | Só a `MenuConsole` imprime. As demais classes lançam exceções ou notificam a tela. |
 | Cenário fácil de entender | Painel redesenhado no lugar, com pausa entre os andares, e avisos claros para cada recusa. |
 
@@ -313,7 +312,7 @@ Elevador/
 ├── iteradores/   Iterator / Strategy
 ├── alarmes/      Observer (alarmes)
 ├── UI/           Observer (tela)
-└── simulacao/    Template Method (simulações da opção T)
+└── simulacao/    simulações prontas (opção T / lista da janela)
 docs/
 └── diagrama_elevador.svg
 ```
