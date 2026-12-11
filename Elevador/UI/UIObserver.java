@@ -4,7 +4,7 @@ package Elevador.UI;
 // a central só conhece esta interface, nunca a implementação concreta
 public interface UIObserver {
 
-    // chamado pela central sempre que algo muda (andar, estado, porta, peso, alarmes...)
+    // chamado pela central sempre que algo muda (andar, estado, porta, alarmes...)
     void atualizaInterface(PainelInfo info);
 
     // avisos pro usuário: pedido negado, senha errada, andar inválido...

@@ -12,7 +12,7 @@ public class Main {
 
     public static void main(String[] args) {
         // 1) central primeiro: todo o resto depende dela
-        CentralElevador central = CentralElevador.iniciar(9, 600); // térreo + 9 andares, 600 kg
+        CentralElevador central = CentralElevador.iniciar(9); // térreo + 9 andares
         central.setAlgoritmo(new SCAN());
 
         // 2) observadores do botão de emergência
