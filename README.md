@@ -74,13 +74,16 @@ O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer mo
 
 ```
  Digite o(s) andar(es), ex.: 5 8 2 (0 a 9)
- E) Botão de emergência    C) Passar cartão    T) Simulações    S) Sair
+ A) Abrir porta    F) Fechar porta    E) Botão de emergência
+ C) Passar cartão    T) Simulações    S) Sair
 >
 ```
 
 | Entrada | O que faz |
 |---|---|
 | **Números** | Pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`), como apertar vários botões na cabine. |
+| **A** | Abre a porta. Só funciona com o elevador parado; em movimento aparece o aviso `A porta só abre com o elevador parado`. |
+| **F** | Fecha a porta. Ao sair para o próximo pedido, a porta também fecha sozinha. |
 | **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
 | **C** | Passa o cartão de acesso (usuário e senha). Libera **um** pedido para um andar restrito. |
 | **T** | Abre a lista de [simulações prontas](#simulações-prontas-opção-t) e roda a escolhida. |
@@ -251,7 +254,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Um único elevador, número de andares parametrizável e fixo | ✅ | `CentralElevador.iniciar(ultimoAndar)` é um Singleton: criado uma vez e não muda depois. |
 | Começa parado no térreo | ✅ | `ElevadorContexto` começa no andar 0, estado `Parado`, porta aberta. |
 | Painel da cabine com vários andares | ✅ | O prompt aceita vários andares de uma vez (`5 8 2`), inclusive com o elevador andando; cada um vira um comando `IrParaOAndar`. |
-| Botões de abrir e fechar porta | ⚠️ Parcial | Os comandos `AbrirPorta` e `FecharPorta` existem (a porta só abre com o elevador parado), mas não foram colocados no menu, já que a porta é automática. |
+| Botões de abrir e fechar porta | ✅ | Opções **A** e **F** do menu, que disparam os comandos `AbrirPorta` e `FecharPorta`. A porta só abre com o elevador parado; em movimento, o pedido é recusado com um aviso. A abertura e o fechamento automáticos continuam nos estados. |
 | Parado: aguardando e com a porta aberta | ✅ | Estado `Parado`; quando não há pedidos, não faz nada. |
 | Sobe ou desce conforme o andar e o pedido da vez | ✅ | `Parado` compara o próximo andar com o atual e passa para `Subindo` ou `Descendo`. |
 | Porta fecha ao iniciar o percurso e abre ao chegar | ✅ | `Parado` fecha a porta ao trocar de estado; `Subindo`/`Descendo` abrem ao chegar ao destino. |

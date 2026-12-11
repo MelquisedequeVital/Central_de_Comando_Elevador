@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Scanner;
 
 import Elevador.CentralElevador;
+import Elevador.comandos.AbrirPorta;
 import Elevador.comandos.AcionarAlarme;
 import Elevador.comandos.ComandoElevador;
 import Elevador.comandos.DesativarAlarme;
+import Elevador.comandos.FecharPorta;
 import Elevador.comandos.IrParaOAndar;
 import Elevador.comandos.PainelComando;
 import Elevador.proxy.ProxyElevador;
@@ -85,7 +87,8 @@ public class MenuConsole implements Menu {
             System.out.println(" L) Liberar elevador (técnico)    S) Sair");
         } else {
             System.out.println(" Digite o(s) andar(es), ex.: 5 8 2 (0 a " + central.getUltimoAndar() + ")");
-            System.out.println(" E) Botão de emergência    C) Passar cartão    T) Simulações    S) Sair");
+            System.out.println(" A) Abrir porta    F) Fechar porta    E) Botão de emergência");
+            System.out.println(" C) Passar cartão    T) Simulações    S) Sair");
         }
         System.out.print(perguntaAtual);
         System.out.flush();
@@ -134,6 +137,8 @@ public class MenuConsole implements Menu {
 
     private void escolherNormal(String linha) {
         switch (linha.toLowerCase()) {
+            case "a": apertar(new AbrirPorta()); break;
+            case "f": apertar(new FecharPorta()); break;
             case "e": apertar(new AcionarAlarme()); break;
             case "c": passarCartao(); break;
             case "t": escolherSimulacao(); break;

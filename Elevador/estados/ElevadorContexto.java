@@ -83,9 +83,10 @@ public class ElevadorContexto {
 
     // os estados abrem/fecham sozinhos; pelo botão, a porta só abre com o elevador parado
     public void abrirPorta() {
-        if (estaParado()) {
-            portaAberta = true;
+        if (!estaParado()) {
+            throw new IllegalStateException("A porta só abre com o elevador parado");
         }
+        portaAberta = true;
     }
 
     public void fecharPorta() {
