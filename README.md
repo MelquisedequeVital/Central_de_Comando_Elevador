@@ -8,7 +8,7 @@ Simulador em Java de um elevador controlado por uma central de comando, com algo
 | **Disciplina** | Padrões de Projeto de Software |
 | **Período** | 5º |
 | **Professor** | Alex Sandro da Cunha Rêgo |
-| **Equipe** | Cauê, Melquisedeque e Ludmila |
+| **Equipe** | Melquisedeque Vital, Cauê Trajano e Mariana Ludmilla |
 
 ---
 
@@ -66,7 +66,7 @@ Abra a pasta do projeto, abra `Elevador/Main.java` e clique em **Run** acima do 
 
 Há duas interfaces para a mesma central: a **janela (Swing)**, que abre por padrão, e o **console**, com o argumento `console`. As duas usam os mesmos comandos, o mesmo controlador de movimento e as mesmas simulações.
 
-Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usando o algoritmo **SCAN**. O elevador começa parado no térreo, com a porta aberta. O painel é redesenhado no mesmo lugar a cada andar, com uma pausa entre os passos, para dar a impressão do elevador andando:
+Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usando o algoritmo **SSTF** (na janela, dá para trocar pela lista **Algoritmo** a qualquer momento). O elevador começa parado no térreo, com a porta aberta. O painel é redesenhado no mesmo lugar a cada andar, com uma pausa entre os passos, para dar a impressão do elevador andando:
 
 ```
 +-----------------+
@@ -74,7 +74,7 @@ Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usand
 +-----------------+
 | subindo  [ 3 ]  |      <- status e andar atual
 +-----------------+
-porta: fechada | algoritmo: SCAN
+porta: fechada | algoritmo: SSTF
 alarmes: nenhum
 ```
 
@@ -120,14 +120,14 @@ Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`
 | Item | Valor |
 |---|---|
 | Andares | 0 a 9 |
-| Algoritmo | SCAN |
+| Algoritmo | SSTF (trocável na janela) |
 | Andar restrito | 9 (cobertura) |
 | Usuário do cartão | `joao` / senha `1234` |
 
 ### Roteiro de demonstração
 
-1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SCAN (sobe 2 → 5 → 7) e para com a porta aberta em cada um.
-2. **SCAN indo ao extremo:** digite `0`. Como o elevador estava subindo, o SCAN segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado.
+1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SSTF, sempre o mais próximo (sobe 2 → 5 → 7), e para com a porta aberta em cada um.
+2. **SCAN indo ao extremo (janela):** escolha **SCAN** na lista **Algoritmo** e peça o `0`. O SCAN começa subindo, então segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado. Com o SSTF, ele desceria direto. No console, a simulação 3 da opção **T** mostra o mesmo.
 3. **Pedido no caminho, com o elevador andando:** no térreo, digite `6` e, enquanto ele sobe (no andar 1), digite `3`. O 3 entra na lista na hora e o elevador para nele antes de seguir para o 6.
 4. **Chamadas nos pavimentos:** com o elevador no 5, digite `8 3s 1 7d`. O painel mostra `8  3↑  1  7↓`, igual ao exemplo do enunciado. Digite também `0d 9s`: os dois são recusados, porque o térreo não tem botão de descer e o 9 não tem botão de subir.
 5. **Pedido inválido:** digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar nem uma opção`.
@@ -290,7 +290,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Porta fecha ao iniciar o percurso e abre ao chegar | ✅ | `Parado` fecha a porta ao trocar de estado; `Subindo`/`Descendo` abrem ao chegar ao destino. |
 | Painel com status, andar e lista de requisições | ✅ | `QuadroDoPainel` monta o quadro no formato do enunciado a partir do `PainelInfo`; o console e a janela o mostram a cada passo. A janela também desenha o prédio com a cabine. |
 | Botões de subir/descer nos andares | ✅ | Comando `ChamarElevador(andar, Sentido)`, digitado como `3s` / `7d`. O andar entra na mesma lista de pedidos e o sentido fica anotado no `ElevadorContexto`, para o painel mostrar `3↑` / `7↓` como no enunciado. Ao chegar no andar, cabine e chamadas daquele andar são atendidas juntas. Botões que não existem (`0↓`, último andar `↑`) são recusados. Como nos exemplos do enunciado, os algoritmos usam só o andar, e não o sentido. |
-| SCAN como protocolo principal | ✅ | `Main` usa `new SCAN()`. Reproduz o exemplo do enunciado: 5 → 7 → 8 → 9 → 3 → 1 (12 andares). |
+| SCAN como protocolo principal | ✅ | O `SCAN` está implementado e reproduz o exemplo do enunciado: 5 → 7 → 8 → 9 → 3 → 1 (12 andares). O `Main` inicia com `new SSTF()`, que o enunciado também permite, e o SCAN pode ser escolhido na lista **Algoritmo** da janela. |
 | Algoritmos FCFS, SSTF e SCAN selecionáveis sem mudar a central | ✅ | `central.setAlgoritmo(new FCFS() / new SSTF() / new SCAN())`. Em tempo de execução, pela lista **Algoritmo** da janela, sem reiniciar e sem alterar a central. FCFS: 5 → 8 → 3 → 1 → 7 (16 andares). SSTF: 5 → 7 → 8 → 3 → 1 (10 andares). |
 | Ao terminar, fica parado no andar onde está | ✅ | Com a lista vazia, `Parado` não se move. |
 | **Requisito novo** com padrão ainda não usado | ✅ | **Andares restritos com cartão de acesso** (ex.: cobertura), resolvido com **Proxy**. Além disso, o **botão de emergência** com alarme, lâmpada e trava, resolvido com **Observer** + **State**. |
