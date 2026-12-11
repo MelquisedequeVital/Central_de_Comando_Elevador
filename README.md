@@ -70,18 +70,24 @@ porta: fechada | alarmes: nenhum
 
 ### Menu
 
+O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer momento, inclusive com o elevador em movimento.**
+
 ```
- 1) Ir para andar(es)    2) Botão de emergência    3) Passar cartão    0) Sair
+ Digite o(s) andar(es), ex.: 5 8 2 (0 a 9)
+ E) Botão de emergência    C) Passar cartão    S) Sair
+>
 ```
 
-| Opção | O que faz |
+| Entrada | O que faz |
 |---|---|
-| **1** | Pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`), como apertar vários botões na cabine. O elevador anda até atender todos. |
-| **2** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
-| **3** | Passa o cartão de acesso (usuário e senha). Libera **um** pedido para um andar restrito. |
-| **0** | Encerra a central. |
+| **Números** | Pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`), como apertar vários botões na cabine. |
+| **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
+| **C** | Passa o cartão de acesso (usuário e senha). Libera **um** pedido para um andar restrito. |
+| **S** | Encerra a central. |
 
-Com o elevador em emergência, o menu muda para `1) Liberar elevador (técnico)`. Ao liberar, os pedidos que ficaram pendentes são atendidos.
+Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`. Ao liberar, o elevador retoma sozinho os pedidos que ficaram pendentes.
+
+> Se a tela for redesenhada enquanto você digita, o texto digitado some da tela mas continua guardado: é só terminar e apertar Enter.
 
 ### Dados de configuração (definidos no `Main`)
 
@@ -94,12 +100,14 @@ Com o elevador em emergência, o menu muda para `1) Liberar elevador (técnico)`
 
 ### Roteiro de demonstração
 
-1. **Atendimento normal:** opção `1`, digite `5 2 7`. O elevador vai atendendo conforme o SCAN (sobe 2 → 5 → 7) e para com a porta aberta.
-2. **Pedido inválido:** opção `1`, digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar`.
-3. **Andar restrito sem cartão:** opção `1`, digite `9`. Aparece `O andar 9 é restrito: passe o cartão primeiro`.
-4. **Cartão errado:** opção `3`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
-5. **Cartão certo:** opção `3`, `joao` / `1234`; depois opção `1`, digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
-6. **Emergência:** opção `2`. O painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. Opção `1` (técnico) desliga os alarmes e o elevador volta a ficar parado, pronto para novos pedidos.
+1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SCAN (sobe 2 → 5 → 7) e para com a porta aberta em cada um.
+2. **SCAN indo ao extremo:** digite `0`. Como o elevador estava subindo, o SCAN segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado.
+3. **Pedido no caminho, com o elevador andando:** no térreo, digite `6` e, enquanto ele sobe (no andar 1), digite `3`. O 3 entra na lista na hora e o elevador para nele antes de seguir para o 6.
+4. **Pedido inválido:** digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar nem uma opção`.
+5. **Andar restrito sem cartão:** digite `9`. Aparece `O andar 9 é restrito: passe o cartão primeiro`.
+6. **Cartão errado:** `C`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
+7. **Cartão certo:** `C`, `joao` / `1234`; depois digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
+8. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. `L` (técnico) desliga os alarmes e o elevador retoma sozinho a descida até o 0.
 
 ---
 
@@ -117,11 +125,11 @@ MenuConsole ──> PainelComando ──> ComandoElevador ──> ProxyElevador 
 1. O **MenuConsole** lê o que o usuário digita e cria um **comando** (`IrParaOAndar(5)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
 2. O comando fala com a central através do **ProxyElevador**, que recusa pedidos a andares restritos sem cartão (lançando `RequisicaoNegadaException`). Porta e alarme passam direto.
 3. A **CentralElevador** (única no sistema) guarda o pedido na lista do **ElevadorContexto**.
-4. A simulação anda um passo por vez (`irParaProximoAndar()`). Quem decide o que acontece em cada passo é o **estado atual** do elevador:
+4. Um **motor** (uma thread em segundo plano no `MenuConsole`) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a thread principal continua lendo o teclado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
    - **Parado**: pergunta ao **algoritmo de escalonamento** qual é o próximo andar, fecha a porta e passa para *Subindo* ou *Descendo*.
-   - **Subindo / Descendo**: anda um andar; ao chegar ao destino, remove o pedido da lista, volta a *Parado* e abre a porta.
+   - **Subindo / Descendo**: anda um andar e pergunta de novo ao algoritmo (`reavaliarDestino()`); se ele apontar um andar **no caminho**, o elevador para lá antes. Ao chegar ao destino, remove o pedido da lista, volta a *Parado* e abre a porta.
    - **Emergencia**: não se move até o técnico liberar.
-5. Os algoritmos (**FCFS, SSTF, SCAN**) só **leem** a lista viva de pedidos; quem remove é o estado ao chegar. Assim, um pedido novo entra na conta na próxima decisão.
+5. Os algoritmos (**FCFS, SSTF, SCAN**) só **leem** a lista viva de pedidos; quem remove é o estado ao chegar. Assim, um pedido feito com o elevador andando entra na conta já no andar seguinte.
 6. A cada mudança, a central monta um **PainelInfo** (uma "foto" só de leitura do elevador) e avisa os observadores da tela. No botão de emergência, avisa também os observadores de alarme.
 
 A única classe que escreve no console é a `MenuConsole`. O resto do sistema comunica mensagens lançando exceções (que o menu transforma em avisos) ou notificando a tela pelo `PainelInfo`.
@@ -172,7 +180,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Classe | Papel |
 |---|---|
-| `ElevadorContexto` | Dados do elevador (andar atual, destino, porta, pedidos) e o estado e algoritmo atuais. Valida andares. |
+| `ElevadorContexto` | Dados do elevador (andar atual, destino, porta, pedidos) e o estado e algoritmo atuais. Valida andares e reavalia o destino a cada andar (`reavaliarDestino`). |
 | `EstadoElevador` | Interface com `irParaProximoAndar(contexto)`. |
 | `Parado`, `Subindo`, `Descendo`, `Emergencia` | Estados concretos. |
 
@@ -200,7 +208,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|
 | `UIObserver` | Interface da tela: `atualizaInterface(PainelInfo)` e `mostrarMensagem`. |
 | `Menu` | Interface que estende `UIObserver` e acrescenta `iniciar()`. Para trocar a interface (ex.: Swing), basta outra classe que implementa `Menu`. |
-| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. É a única classe que imprime. |
+| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o motor (thread que anda um andar a cada 1,2 s). É a única classe que imprime. |
 | `PainelInfo` | "Foto" imutável do elevador entregue à tela. |
 
 ---
@@ -213,7 +221,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|---|
 | Um único elevador, número de andares parametrizável e fixo | ✅ | `CentralElevador.iniciar(ultimoAndar)` é um Singleton: criado uma vez e não muda depois. |
 | Começa parado no térreo | ✅ | `ElevadorContexto` começa no andar 0, estado `Parado`, porta aberta. |
-| Painel da cabine com vários andares | ✅ | Opção 1 aceita vários andares de uma vez (`5 8 2`); cada um vira um comando `IrParaOAndar`. |
+| Painel da cabine com vários andares | ✅ | O prompt aceita vários andares de uma vez (`5 8 2`), inclusive com o elevador andando; cada um vira um comando `IrParaOAndar`. |
 | Botões de abrir e fechar porta | ⚠️ Parcial | Os comandos `AbrirPorta` e `FecharPorta` existem (a porta só abre com o elevador parado), mas não foram colocados no menu, já que a porta é automática. |
 | Parado: aguardando e com a porta aberta | ✅ | Estado `Parado`; quando não há pedidos, não faz nada. |
 | Sobe ou desce conforme o andar e o pedido da vez | ✅ | `Parado` compara o próximo andar com o atual e passa para `Subindo` ou `Descendo`. |
@@ -225,7 +233,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Ao terminar, fica parado no andar onde está | ✅ | Com a lista vazia, `Parado` não se move. |
 | **Requisito novo** com padrão ainda não usado | ✅ | **Andares restritos com cartão de acesso** (ex.: cobertura), resolvido com **Proxy**. Além disso, o **botão de emergência** com alarme, lâmpada e trava, resolvido com **Observer** + **State**. |
 
-**Limitação conhecida:** o destino é escolhido quando o elevador está parado. Se um andar no meio do caminho for pedido com o elevador já em movimento, ele só é atendido na próxima decisão, e não na passagem.
+**Pedidos com o elevador em movimento:** a cada andar o elevador reavalia o destino. No SSTF e no SCAN, um andar pedido no caminho é atendido na passagem; no FCFS, não, porque o primeiro da fila continua sendo o destino (é o comportamento esperado do FCFS). O elevador nunca inverte o sentido no meio do percurso, e o SCAN só inverte ao chegar ao extremo do prédio.
 
 ### Requisitos não funcionais
 
