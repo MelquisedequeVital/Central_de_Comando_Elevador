@@ -16,16 +16,8 @@ import Elevador.comandos.FecharPorta;
 import Elevador.comandos.IrParaOAndar;
 import Elevador.comandos.PainelComando;
 import Elevador.proxy.ProxyElevador;
-import Elevador.simulacao.CasosLimite;
-import Elevador.simulacao.ControleDeAcesso;
-import Elevador.simulacao.EmergenciaNoCaminho;
-import Elevador.simulacao.FcfsEnunciado;
-import Elevador.simulacao.PedidoNoCaminho;
-import Elevador.simulacao.ScanEnunciado;
-import Elevador.simulacao.ScanNosExtremos;
 import Elevador.simulacao.Simulacao;
-import Elevador.simulacao.SstfEnunciado;
-import Elevador.simulacao.TrocaDeAlgoritmo;
+import Elevador.simulacao.Simulacoes;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 // precisa ser criada depois de CentralElevador.iniciar(...)
@@ -44,17 +36,7 @@ public class MenuConsole implements Menu {
     private final PainelComando painel = new PainelComando();
     private final Scanner entrada = new Scanner(System.in);
 
-    // simulações da opção T: pra criar uma nova, basta uma classe que estende Simulacao e entrar aqui
-    private final List<Simulacao> simulacoes = List.of(
-            new FcfsEnunciado(),
-            new SstfEnunciado(),
-            new ScanEnunciado(),
-            new ScanNosExtremos(),
-            new CasosLimite(),
-            new PedidoNoCaminho(),
-            new TrocaDeAlgoritmo(),
-            new EmergenciaNoCaminho(),
-            new ControleDeAcesso());
+    private final List<Simulacao> simulacoes = Simulacoes.todas(); // opção T
 
     private PainelInfo ultimoPainel;                       // a tela é sempre redesenhada a partir dele
     private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
@@ -82,7 +64,7 @@ public class MenuConsole implements Menu {
     private synchronized void desenharTela() {
         limparTela();
         if (ultimoPainel != null) {
-            System.out.println(desenharPainel(ultimoPainel));
+            System.out.println(QuadroDoPainel.desenhar(ultimoPainel));
         }
         // só os últimos avisos, pra simulação longa não empurrar o painel pra fora da tela
         for (String aviso : avisos.subList(Math.max(0, avisos.size() - MAXIMO_DE_AVISOS), avisos.size())) {
@@ -255,45 +237,5 @@ public class MenuConsole implements Menu {
         } catch (Exception e) {
             System.out.println(); // não conseguiu limpar: só pula uma linha
         }
-    }
-
-    // formato do enunciado:
-    //   +-----------------+
-    //   | 5  8  6  2      |
-    //   +-----------------+
-    //   |  subindo  [ 3 ] |
-    //   +-----------------+
-    //   porta: fechada | alarmes: nenhum
-    private String desenharPainel(PainelInfo info) {
-        String lista = "";
-        for (String requisicao : info.getRequisicoes()) {
-            lista += requisicao + "  ";
-        }
-        lista = " " + lista.trim();
-        String status = " " + textoDoStatus(info.getStatus()) + "  [ " + info.getAndarAtual() + " ]";
-
-        int largura = Math.max(17, Math.max(lista.length(), status.length()) + 2);
-        String borda = "+" + "-".repeat(largura) + "+";
-
-        return borda + "\n"
-             + linhaDaCaixa(lista, largura) + "\n"
-             + borda + "\n"
-             + linhaDaCaixa(status, largura) + "\n"
-             + borda + "\n"
-             + "porta: " + (info.isPortaAberta() ? "aberta" : "fechada")
-             + " | alarmes: " + (info.emAlarme() ? String.join(", ", info.getAlarmesAtivos()) : "nenhum");
-    }
-
-    private String textoDoStatus(String status) {
-        switch (status) {
-            case "Subindo": return "subindo";
-            case "Descendo": return "descendo";
-            case "Emergencia": return "EMERGÊNCIA";
-            default: return "Atual"; // parado: o enunciado mostra "Atual [ 5 ]"
-        }
-    }
-
-    private String linhaDaCaixa(String conteudo, int largura) {
-        return "|" + conteudo + " ".repeat(largura - conteudo.length()) + "|";
     }
 }

@@ -13,15 +13,17 @@ public final class PainelInfo {
     private final List<String> requisicoes;   // já no formato do painel: 8, 3↑, 7↓
     private final boolean portaAberta;
     private final List<String> alarmesAtivos; // nomes dos dispositivos ligados
+    private final String algoritmo;           // "FCFS", "SSTF", "SCAN"
 
     public PainelInfo(int andarAtual, int ultimoAndar, String status, List<String> requisicoes,
-            boolean portaAberta, List<String> alarmesAtivos) {
+            boolean portaAberta, List<String> alarmesAtivos, String algoritmo) {
         this.andarAtual = andarAtual;
         this.ultimoAndar = ultimoAndar;
         this.status = status;
         this.requisicoes = List.copyOf(requisicoes);     // cópia: a foto não muda depois
         this.portaAberta = portaAberta;
         this.alarmesAtivos = List.copyOf(alarmesAtivos);
+        this.algoritmo = algoritmo;
     }
 
     public int getAndarAtual() { return andarAtual; }
@@ -30,5 +32,6 @@ public final class PainelInfo {
     public List<String> getRequisicoes() { return Collections.unmodifiableList(requisicoes); }
     public boolean isPortaAberta() { return portaAberta; }
     public List<String> getAlarmesAtivos() { return Collections.unmodifiableList(alarmesAtivos); }
+    public String getAlgoritmo() { return algoritmo; }
     public boolean emAlarme() { return !alarmesAtivos.isEmpty(); }
 }
