@@ -26,8 +26,11 @@ public class Main {
         proxy.cadastrarUsuario("joao", "1234");
         proxy.restringirAndar(9); // cobertura
 
-        // 4) interface: trocar aqui por outra implementação de Menu (ex.: Swing) sem mexer no resto
-        Menu ui = new MenuConsole();
+        // 4) controlador de movimento: anda um andar a cada 1,2 s enquanto houver pedido
+        ControladorDeMovimentoElevador movimento = new ControladorDeMovimentoElevador(central, 1200);
+
+        // 5) interface: trocar aqui por outra implementação de Menu (ex.: Swing) sem mexer no resto
+        Menu ui = new MenuConsole(movimento);
         central.addUIObserver(ui);
         ui.iniciar();
     }

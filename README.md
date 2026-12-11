@@ -150,7 +150,7 @@ MenuConsole ──> PainelComando ──> ComandoElevador ──> ProxyElevador 
 1. O **MenuConsole** lê o que o usuário digita e cria um **comando** (`IrParaOAndar(5)`, `ChamarElevador(3, SUBIR)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
 2. O comando fala com a central através do **ProxyElevador**, que recusa pedidos a andares restritos sem cartão (lançando `RequisicaoNegadaException`). Porta e alarme passam direto.
 3. A **CentralElevador** (única no sistema) guarda o pedido na lista do **ElevadorContexto**.
-4. Um **motor** (uma thread em segundo plano no `MenuConsole`) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a thread principal continua lendo o teclado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
+4. Um **controlador de movimento** (`ControladorDeMovimentoElevador`, uma thread em segundo plano, separada da tela para servir a qualquer interface) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a thread principal continua lendo o teclado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
    - **Parado**: pergunta ao **algoritmo de escalonamento** qual é o próximo andar, fecha a porta e passa para *Subindo* ou *Descendo*.
    - **Subindo / Descendo**: anda um andar e pergunta de novo ao algoritmo (`reavaliarDestino()`); se ele apontar um andar **no caminho**, o elevador para lá antes. Ao chegar ao destino, remove o pedido da lista, volta a *Parado* e abre a porta.
    - **Emergencia**: não se move até o técnico liberar.
@@ -183,9 +183,10 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Classe | Papel |
 |---|---|
-| `Main` | Monta o cenário: inicia a central, escolhe o algoritmo, registra alarmes, cadastra o cartão e o andar restrito, e inicia o menu. |
+| `Main` | Monta o cenário: inicia a central, escolhe o algoritmo, registra alarmes, cadastra o cartão e o andar restrito, cria o controlador de movimento e inicia o menu. |
 | `Sentido` | Enum `SUBIR` / `DESCER` dos botões ↑/↓ dos pavimentos, com o símbolo mostrado no painel. |
 | `ElevadorInterface` | Interface comum da central e do proxy: `adicionarRequisicao`, `chamarElevador`, `abrirPorta`, `fecharPorta`, `notificarAlarme`, `desativarAlarme`. |
+| `ControladorDeMovimentoElevador` | Thread em segundo plano que faz o elevador andar: enquanto houver pedido, dá um passo e espera (1,2 s, definido no `Main`). Fica fora da tela, então o console e uma futura tela Swing usam o mesmo controlador. |
 | `CentralElevador` | Singleton. Dá os passos da simulação, troca o algoritmo e notifica tela e alarmes. |
 
 ### `comandos` (Command)
@@ -235,7 +236,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|
 | `UIObserver` | Interface da tela: `atualizaInterface(PainelInfo)` e `mostrarMensagem`. |
 | `Menu` | Interface que estende `UIObserver` e acrescenta `iniciar()`. Para trocar a interface (ex.: Swing), basta outra classe que implementa `Menu`. |
-| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o motor (thread que anda um andar a cada 1,2 s). É a única classe que imprime. |
+| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o `ControladorDeMovimentoElevador` ao iniciar e o desliga ao sair. É a única classe que imprime. |
 | `PainelInfo` | "Foto" imutável do elevador entregue à tela. |
 
 ### `simulacao` (Template Method)
@@ -307,6 +308,8 @@ Elevador/
 ├── Main.java
 ├── CentralElevador.java
 ├── ElevadorInterface.java
+├── ControladorDeMovimentoElevador.java
+├── Sentido.java
 ├── comandos/     Command
 ├── proxy/        Proxy
 ├── estados/      State
