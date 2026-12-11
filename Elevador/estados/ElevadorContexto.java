@@ -18,19 +18,11 @@ public class ElevadorContexto {
     private final List<Integer> requisicoes = new ArrayList<>();
     private boolean portaAberta = true;     // enunciado: parado = porta aberta
 
-    // "sensor de carga" da cabine: mede o peso total, não sabe quem está dentro
-    private final int capacidadeMaxima;     // em kg, definido na criação
-    private int pesoAtual = 0;
-
-    public ElevadorContexto(int ultimoAndar, int capacidadeMaxima) {
+    public ElevadorContexto(int ultimoAndar) {
         if (ultimoAndar < 1) {
             throw new IllegalArgumentException("O prédio precisa ter pelo menos 1 andar além do térreo");
         }
-        if (capacidadeMaxima <= 0) {
-            throw new IllegalArgumentException("A capacidade máxima precisa ser maior que zero");
-        }
         this.ultimoAndar = ultimoAndar;
-        this.capacidadeMaxima = capacidadeMaxima;
     }
 
     // um "tique" do elevador: quem decide o que acontece é o estado atual
@@ -102,36 +94,6 @@ public class ElevadorContexto {
 
     public boolean isPortaAberta() {
         return portaAberta;
-    }
-
-    // ---------- peso (sensor de carga) ----------
-
-    public void entrarPeso(int kg) {
-        if (kg <= 0) {
-            throw new IllegalArgumentException("Peso inválido: " + kg + " kg");
-        }
-        pesoAtual += kg;
-    }
-
-    public void sairPeso(int kg) {
-        if (kg <= 0 || kg > pesoAtual) {
-            throw new IllegalArgumentException(
-                    "Não dá pra sair " + kg + " kg com " + pesoAtual + " kg na cabine");
-        }
-        pesoAtual -= kg;
-    }
-
-    // exatamente na capacidade ainda pode; só passar dela bloqueia
-    public boolean excedeuPeso() {
-        return pesoAtual > capacidadeMaxima;
-    }
-
-    public int getPesoAtual() {
-        return pesoAtual;
-    }
-
-    public int getCapacidadeMaxima() {
-        return capacidadeMaxima;
     }
 
     // ---------- andar ----------

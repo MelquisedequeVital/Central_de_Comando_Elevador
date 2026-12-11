@@ -18,24 +18,24 @@ public class CentralElevador implements ElevadorInterface {
     private final List<UIObserver> uiObservadores = new ArrayList<>();
     private final List<SistemaDeAlarme> alarmes = new ArrayList<>();
 
-    private CentralElevador(int ultimoAndar, int capacidadeMaximaKg) {
-        this.elevador = new ElevadorContexto(ultimoAndar, capacidadeMaximaKg);
+    private CentralElevador(int ultimoAndar) {
+        this.elevador = new ElevadorContexto(ultimoAndar);
     }
 
     // ---------- singleton ----------
 
-    // chamado uma vez no início: andares e capacidade não mudam depois (enunciado)
-    public static CentralElevador iniciar(int ultimoAndar, int capacidadeMaximaKg) {
+    // chamado uma vez no início: a quantidade de andares não muda depois (enunciado)
+    public static CentralElevador iniciar(int ultimoAndar) {
         if (instancia != null) {
             throw new IllegalStateException("A central já foi iniciada");
         }
-        instancia = new CentralElevador(ultimoAndar, capacidadeMaximaKg);
+        instancia = new CentralElevador(ultimoAndar);
         return instancia;
     }
 
     public static CentralElevador getInstance() {
         if (instancia == null) {
-            throw new IllegalStateException("Chame CentralElevador.iniciar(ultimoAndar, capacidadeMaximaKg) antes de usar a central");
+            throw new IllegalStateException("Chame CentralElevador.iniciar(ultimoAndar) antes de usar a central");
         }
         return instancia;
     }
@@ -48,16 +48,13 @@ public class CentralElevador implements ElevadorInterface {
         notificarUI();
     }
 
-    // ainda tem algo pra fazer? (pedidos pendentes ou elevador em movimento)
-    // travado em emergência ou parado com excesso de peso não conta: ele não vai andar
-    public boolean temTrabalho() {
+    // existe algum pedido que o elevador consegue atender agora?
+    // (o andar de destino só sai da lista quando ele chega, então "andando" = "tem pedido na lista")
+    public boolean temPedidoParaAtender() {
         if (elevador.estaEmEmergencia()) {
-            return false;
+            return false; // travado: não anda até o técnico liberar
         }
-        if (elevador.estaParado() && elevador.excedeuPeso()) {
-            return false; // não sai enquanto alguém não descer
-        }
-        return elevador.temRequisicoes() || !elevador.estaParado();
+        return elevador.temRequisicoes();
     }
 
     @Override
@@ -71,30 +68,6 @@ public class CentralElevador implements ElevadorInterface {
     public void setAlgoritmo(AlgoritmoEscalonamento algoritmo) {
         algoritmo.setContexto(elevador);
         elevador.setAlgoritmo(algoritmo);
-    }
-
-    // ---------- peso (mock do sensor de carga) ----------
-
-    public void entrarPeso(int kg) {
-        elevador.entrarPeso(kg);
-        notificarUI();
-    }
-
-    public void sairPeso(int kg) {
-        elevador.sairPeso(kg);
-        notificarUI();
-    }
-
-    public boolean excedeuPeso() {
-        return elevador.excedeuPeso();
-    }
-
-    public int getPesoAtual() {
-        return elevador.getPesoAtual();
-    }
-
-    public int getCapacidadeMaxima() {
-        return elevador.getCapacidadeMaxima();
     }
 
     // ---------- porta ----------
@@ -175,8 +148,6 @@ public class CentralElevador implements ElevadorInterface {
                 getStatus(),
                 elevador.getRequisicoes(),
                 elevador.isPortaAberta(),
-                elevador.getPesoAtual(),
-                elevador.getCapacidadeMaxima(),
                 alarmesAtivos);
     }
 

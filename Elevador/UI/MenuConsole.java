@@ -1,137 +1,104 @@
 package Elevador.UI;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
+import Elevador.CentralElevador;
 import Elevador.comandos.AcionarAlarme;
+import Elevador.comandos.ComandoElevador;
 import Elevador.comandos.DesativarAlarme;
 import Elevador.comandos.IrParaOAndar;
+import Elevador.comandos.PainelComando;
+import Elevador.proxy.ProxyElevador;
 
 // interface de texto: é a ÚNICA classe que imprime no console
-public class MenuConsole extends Menu {
+// precisa ser criada depois de CentralElevador.iniciar(...)
+public class MenuConsole implements Menu {
 
     private static final int PAUSA_ENTRE_PASSOS_MS = 1200;
 
+    private final CentralElevador central = CentralElevador.getInstance();
+    private final ProxyElevador proxy = ProxyElevador.getInstance();
+    private final PainelComando painel = new PainelComando();
     private final Scanner entrada = new Scanner(System.in);
-    private PainelInfo ultimoPainel;                         // pra redesenhar quando chega um aviso
-    private final List<String> avisos = new ArrayList<>();   // ficam na tela até a próxima ação
+    private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
 
-    // ---------- UIObserver: como mostrar ----------
+    // ---------- como mostrar ----------
 
-    // a tela é limpa e o painel desenhado de novo no mesmo lugar, com uma pausa,
-    // pra dar a impressão do elevador andando
+    // a cada andar: limpa a tela, desenha o painel no mesmo lugar e espera um pouco
     @Override
     public void atualizaInterface(PainelInfo info) {
-        ultimoPainel = info;
-        redesenhar();
-        pausar();
+        limparTela();
+        System.out.println(desenharPainel(info));
+        for (String aviso : avisos) {
+            System.out.println("  [!] " + aviso);
+        }
+        esperar();
     }
 
     @Override
     public void mostrarMensagem(String mensagem) {
         avisos.add(mensagem);
-        redesenhar();
+        System.out.println("  [!] " + mensagem);
     }
 
-    private void redesenhar() {
-        limparTela();
-        if (ultimoPainel != null) {
-            System.out.println(desenharPainel(ultimoPainel));
-        }
-        for (String aviso : avisos) {
-            System.out.println("  [!] " + aviso);
-        }
-    }
+    // ---------- como rodar ----------
 
-    private void limparTela() {
-        try {
-            if (System.getProperty("os.name").toLowerCase().contains("windows")) {
-                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
-            } else {
-                System.out.print("\033[H\033[2J"); // código ANSI: cursor no topo e limpa a tela
-                System.out.flush();
-            }
-        } catch (IOException e) {
-            System.out.println(); // não conseguiu limpar: segue imprimindo embaixo
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private void pausar() {
-        try {
-            Thread.sleep(PAUSA_ENTRE_PASSOS_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    // ---------- Menu: como rodar ----------
-
-    // o passageiro só vê o que um elevador real oferece: botões de andar e emergência
-    // o resto (peso, cartão, algoritmo) é configurado fora do menu
     @Override
     public void iniciar() {
-        central.notificarUI(); // mostra o estado inicial
+        central.notificarUI(); // mostra o painel inicial
 
-        boolean rodando = true;
-        while (rodando) {
-            rodando = emEmergencia() ? menuEmergencia() : menuPassageiro();
+        while (true) {
+            mostrarOpcoes();
+            String opcao = lerLinha("Opção: ");
+            if (opcao == null || opcao.equals("0")) {
+                break; // 0 ou fim da entrada: sai
+            }
+            if (emEmergencia()) {
+                escolherNaEmergencia(opcao);
+            } else {
+                escolherNormal(opcao);
+            }
         }
         System.out.println("Central encerrada.");
     }
 
-    // devolve false quando é pra sair
-    private boolean menuPassageiro() {
+    private void mostrarOpcoes() {
         System.out.println();
-        System.out.println(" 1) Ir para andar(es)    2) Botão de emergência    0) Sair");
-        String opcao = lerLinha("Opção: ");
-        if (opcao == null) {
-            return false; // fim da entrada
+        if (emEmergencia()) {
+            System.out.println(" Elevador travado em emergência.");
+            System.out.println(" 1) Liberar elevador (técnico)    0) Sair");
+        } else {
+            System.out.println(" 1) Ir para andar(es)    2) Botão de emergência    3) Passar cartão    0) Sair");
         }
-        switch (opcao.trim()) {
+    }
+
+    private void escolherNormal(String opcao) {
+        switch (opcao) {
             case "1": pedirAndares(); break;
             case "2": apertar(new AcionarAlarme()); break;
-            case "0": return false;
+            case "3": passarCartao(); break;
             default: mostrarMensagem("Opção inválida: " + opcao);
         }
-        return true;
     }
 
-    // com o elevador travado, só o técnico consegue liberar
-    private boolean menuEmergencia() {
-        System.out.println();
-        System.out.println(" Elevador travado em emergência.");
-        System.out.println(" 1) Liberar elevador (técnico)    0) Sair");
-        String opcao = lerLinha("Opção: ");
-        if (opcao == null) {
-            return false;
+    private void escolherNaEmergencia(String opcao) {
+        if (opcao.equals("1")) {
+            apertar(new DesativarAlarme());
+            executarAteParar(); // retoma os pedidos que ficaram pendentes
+        } else {
+            mostrarMensagem("Opção inválida: " + opcao);
         }
-        switch (opcao.trim()) {
-            case "1":
-                apertar(new DesativarAlarme());
-                executarAteParar(); // retoma os pedidos que ficaram pendentes
-                break;
-            case "0": return false;
-            default: mostrarMensagem("Opção inválida: " + opcao);
-        }
-        return true;
-    }
-
-    private boolean emEmergencia() {
-        return central.getStatus().equals("Emergencia");
     }
 
     // aceita vários andares de uma vez, como na cabine: "5 8 2"
-    // depois de apertar, o elevador anda até atender tudo
     private void pedirAndares() {
         String linha = lerLinha("Andar(es) (0 a " + central.getUltimoAndar() + ", separados por espaço): ");
-        if (linha == null || linha.isBlank()) {
+        if (linha == null || linha.isEmpty()) {
             return;
         }
-        for (String parte : linha.trim().split("\\s+")) {
+        for (String parte : linha.split("\\s+")) {
             try {
                 apertar(new IrParaOAndar(Integer.parseInt(parte)));
             } catch (NumberFormatException e) {
@@ -141,45 +108,99 @@ public class MenuConsole extends Menu {
         executarAteParar();
     }
 
-    // cada nova entrada do usuário é uma nova ação: os avisos da ação anterior somem
-    private String lerLinha(String pergunta) {
-        System.out.print(pergunta);
-        String linha = entrada.hasNextLine() ? entrada.nextLine() : null;
-        avisos.clear();
-        return linha;
+    // leitor de cartão: libera UM pedido a andar restrito
+    private void passarCartao() {
+        String usuario = lerLinha("Usuário: ");
+        String senha = lerLinha("Senha: ");
+        try {
+            proxy.autenticar(usuario, senha);
+            mostrarMensagem("Cartão aceito: escolha o andar restrito");
+        } catch (RuntimeException e) {
+            mostrarMensagem(e.getMessage());
+        }
     }
 
-    // ---------- desenho do painel (formato do enunciado) ----------
+    // todo botão passa por aqui
+    // se o pedido for recusado (andar que não existe, andar restrito...), o motivo vira aviso na tela
+    private void apertar(ComandoElevador comando) {
+        try {
+            painel.setComando(comando);
+            painel.apertarBotao();
+        } catch (RuntimeException e) {
+            mostrarMensagem(e.getMessage());
+        }
+    }
+
+    // anda andar por andar até atender todos os pedidos
+    private void executarAteParar() {
+        while (central.temPedidoParaAtender()) {
+            central.irParaProximoAndar();
+        }
+    }
+
+    private boolean emEmergencia() {
+        return central.getStatus().equals("Emergencia");
+    }
+
+    // cada vez que o usuário digita, os avisos antigos somem
+    private String lerLinha(String pergunta) {
+        System.out.print(pergunta);
+        avisos.clear();
+        return entrada.hasNextLine() ? entrada.nextLine().trim() : null;
+    }
+
+    // ---------- tela ----------
+
+    private void limparTela() {
+        try {
+            if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+            } else {
+                System.out.print("\033[H\033[2J"); // código ANSI: cursor no topo e limpa a tela
+                System.out.flush();
+            }
+        } catch (Exception e) {
+            System.out.println(); // não conseguiu limpar: só pula uma linha
+        }
+    }
+
+    private void esperar() {
+        try {
+            Thread.sleep(PAUSA_ENTRE_PASSOS_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // formato do enunciado:
     //   +-----------------+
     //   | 5  8  6  2      |
     //   +-----------------+
     //   |  subindo  [ 3 ] |
     //   +-----------------+
-    //   porta: fechada | carga: 150/600 kg | alarmes: nenhum
-
+    //   porta: fechada | alarmes: nenhum
     private String desenharPainel(PainelInfo info) {
-        String lista = juntar(info.getRequisicoes());
-        String status = " " + textoDoStatus(info) + "  [ " + info.getAndarAtual() + " ]";
+        String lista = "";
+        for (Integer andar : info.getRequisicoes()) {
+            lista += andar + "  ";
+        }
+        lista = " " + lista.trim();
+        String status = " " + textoDoStatus(info.getStatus()) + "  [ " + info.getAndarAtual() + " ]";
+
         int largura = Math.max(17, Math.max(lista.length(), status.length()) + 2);
         String borda = "+" + "-".repeat(largura) + "+";
 
-        StringBuilder sb = new StringBuilder();
-        sb.append(borda).append('\n');
-        sb.append(linhaDaCaixa(" " + lista, largura)).append('\n');
-        sb.append(borda).append('\n');
-        sb.append(linhaDaCaixa(status, largura)).append('\n');
-        sb.append(borda).append('\n');
-        sb.append("porta: ").append(info.isPortaAberta() ? "aberta" : "fechada");
-        sb.append(" | carga: ").append(info.getPesoAtual()).append('/').append(info.getCapacidadeMaxima()).append(" kg");
-        if (info.excedeuPeso()) {
-            sb.append(" (EXCESSO DE PESO)");
-        }
-        sb.append(" | alarmes: ").append(info.emAlarme() ? String.join(", ", info.getAlarmesAtivos()) : "nenhum");
-        return sb.toString();
+        return borda + "\n"
+             + linhaDaCaixa(lista, largura) + "\n"
+             + borda + "\n"
+             + linhaDaCaixa(status, largura) + "\n"
+             + borda + "\n"
+             + "porta: " + (info.isPortaAberta() ? "aberta" : "fechada")
+             + " | alarmes: " + (info.emAlarme() ? String.join(", ", info.getAlarmesAtivos()) : "nenhum");
     }
 
-    private String textoDoStatus(PainelInfo info) {
-        switch (info.getStatus()) {
+    private String textoDoStatus(String status) {
+        switch (status) {
             case "Subindo": return "subindo";
             case "Descendo": return "descendo";
             case "Emergencia": return "EMERGÊNCIA";
@@ -189,16 +210,5 @@ public class MenuConsole extends Menu {
 
     private String linhaDaCaixa(String conteudo, int largura) {
         return "|" + conteudo + " ".repeat(largura - conteudo.length()) + "|";
-    }
-
-    private String juntar(List<Integer> andares) {
-        StringBuilder sb = new StringBuilder();
-        for (Integer andar : andares) {
-            if (sb.length() > 0) {
-                sb.append("  ");
-            }
-            sb.append(andar);
-        }
-        return sb.toString();
     }
 }
