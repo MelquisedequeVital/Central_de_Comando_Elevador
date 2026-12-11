@@ -11,6 +11,8 @@ import Elevador.comandos.DesativarAlarme;
 import Elevador.comandos.IrParaOAndar;
 import Elevador.comandos.PainelComando;
 import Elevador.proxy.ProxyElevador;
+import Elevador.simulacao.ScanEnunciado;
+import Elevador.simulacao.Simulacao;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 // precisa ser criada depois de CentralElevador.iniciar(...)
@@ -22,11 +24,16 @@ import Elevador.proxy.ProxyElevador;
 public class MenuConsole implements Menu {
 
     private static final int PAUSA_ENTRE_PASSOS_MS = 1200;
+    private static final int MAXIMO_DE_AVISOS = 8;
 
     private final CentralElevador central = CentralElevador.getInstance();
     private final ProxyElevador proxy = ProxyElevador.getInstance();
     private final PainelComando painel = new PainelComando();
     private final Scanner entrada = new Scanner(System.in);
+
+    // simulações da opção T: pra criar uma nova, basta uma classe que estende Simulacao e entrar aqui
+    private final List<Simulacao> simulacoes = List.of(
+            new ScanEnunciado());
 
     private PainelInfo ultimoPainel;                       // a tela é sempre redesenhada a partir dele
     private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
@@ -52,7 +59,8 @@ public class MenuConsole implements Menu {
         if (ultimoPainel != null) {
             System.out.println(desenharPainel(ultimoPainel));
         }
-        for (String aviso : avisos) {
+        // só os últimos avisos, pra simulação longa não empurrar o painel pra fora da tela
+        for (String aviso : avisos.subList(Math.max(0, avisos.size() - MAXIMO_DE_AVISOS), avisos.size())) {
             System.out.println("  [!] " + aviso);
         }
         System.out.println();
@@ -61,7 +69,7 @@ public class MenuConsole implements Menu {
             System.out.println(" L) Liberar elevador (técnico)    S) Sair");
         } else {
             System.out.println(" Digite o(s) andar(es), ex.: 5 8 2 (0 a " + central.getUltimoAndar() + ")");
-            System.out.println(" E) Botão de emergência    C) Passar cartão    S) Sair");
+            System.out.println(" E) Botão de emergência    C) Passar cartão    T) Simulações    S) Sair");
         }
         System.out.print(perguntaAtual);
         System.out.flush();
@@ -112,6 +120,7 @@ public class MenuConsole implements Menu {
         switch (linha.toLowerCase()) {
             case "e": apertar(new AcionarAlarme()); break;
             case "c": passarCartao(); break;
+            case "t": escolherSimulacao(); break;
             default: pedirAndares(linha);
         }
     }
@@ -147,6 +156,28 @@ public class MenuConsole implements Menu {
             mostrarMensagem("Cartão aceito: escolha o andar restrito");
         } catch (RuntimeException e) {
             mostrarMensagem(e.getMessage());
+        }
+    }
+
+    // lista as simulações e roda a escolhida
+    private void escolherSimulacao() {
+        String lista = "\n Simulações:\n";
+        for (int i = 0; i < simulacoes.size(); i++) {
+            lista += "  " + (i + 1) + ") " + simulacoes.get(i).getTitulo() + "\n";
+        }
+        String escolha = lerLinha(lista + " Número da simulação (Enter volta): ");
+        if (escolha == null || escolha.isEmpty()) {
+            return;
+        }
+
+        try {
+            Simulacao simulacao = simulacoes.get(Integer.parseInt(escolha) - 1);
+            // o roteiro dita os passos: segura a central pra o motor não andar junto
+            synchronized (central) {
+                simulacao.executar(this, PAUSA_ENTRE_PASSOS_MS);
+            }
+        } catch (NumberFormatException | IndexOutOfBoundsException e) {
+            mostrarMensagem("Simulação inválida: " + escolha);
         }
     }
 
