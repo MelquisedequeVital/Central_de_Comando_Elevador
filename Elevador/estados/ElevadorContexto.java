@@ -44,6 +44,11 @@ public class ElevadorContexto {
         this.algoritmo = algoritmo;
     }
 
+    // pro painel mostrar qual algoritmo está em uso
+    public String getNomeAlgoritmo() {
+        return algoritmo == null ? "nenhum" : algoritmo.getClass().getSimpleName();
+    }
+
     // usado pelo estado Parado: pergunta ao iterador qual o próximo andar
     // devolve null se não tiver algoritmo ou nada pra atender
     public Integer proximaRequisicao() {

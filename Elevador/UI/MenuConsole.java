@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import Elevador.CentralElevador;
+import Elevador.ControladorDeMovimentoElevador;
 import Elevador.Sentido;
 import Elevador.comandos.AbrirPorta;
 import Elevador.comandos.AcionarAlarme;
@@ -15,49 +16,35 @@ import Elevador.comandos.FecharPorta;
 import Elevador.comandos.IrParaOAndar;
 import Elevador.comandos.PainelComando;
 import Elevador.proxy.ProxyElevador;
-import Elevador.simulacao.CasosLimite;
-import Elevador.simulacao.ControleDeAcesso;
-import Elevador.simulacao.EmergenciaNoCaminho;
-import Elevador.simulacao.FcfsEnunciado;
-import Elevador.simulacao.PedidoNoCaminho;
-import Elevador.simulacao.ScanEnunciado;
-import Elevador.simulacao.ScanNosExtremos;
 import Elevador.simulacao.Simulacao;
-import Elevador.simulacao.SstfEnunciado;
-import Elevador.simulacao.TrocaDeAlgoritmo;
+import Elevador.simulacao.Simulacoes;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 // precisa ser criada depois de CentralElevador.iniciar(...)
 //
 // duas "linhas de execução" (threads) trabalham ao mesmo tempo:
-//   - o MOTOR anda um andar a cada PAUSA_ENTRE_PASSOS_MS
+//   - o CONTROLADOR DE MOVIMENTO (ControladorDeMovimentoElevador) anda um andar a cada pausa
 //   - a principal lê o teclado, então dá pra pedir andar com o elevador andando
 // as duas mexem na mesma central, por isso tudo que mexe nela fica dentro de synchronized (central)
 public class MenuConsole implements Menu {
 
-    private static final int PAUSA_ENTRE_PASSOS_MS = 1200;
     private static final int MAXIMO_DE_AVISOS = 8;
 
+    private final ControladorDeMovimentoElevador movimento;
     private final CentralElevador central = CentralElevador.getInstance();
     private final ProxyElevador proxy = ProxyElevador.getInstance();
     private final PainelComando painel = new PainelComando();
     private final Scanner entrada = new Scanner(System.in);
 
-    // simulações da opção T: pra criar uma nova, basta uma classe que estende Simulacao e entrar aqui
-    private final List<Simulacao> simulacoes = List.of(
-            new FcfsEnunciado(),
-            new SstfEnunciado(),
-            new ScanEnunciado(),
-            new ScanNosExtremos(),
-            new CasosLimite(),
-            new PedidoNoCaminho(),
-            new TrocaDeAlgoritmo(),
-            new EmergenciaNoCaminho(),
-            new ControleDeAcesso());
+    private final List<Simulacao> simulacoes = Simulacoes.todas(); // opção T
 
     private PainelInfo ultimoPainel;                       // a tela é sempre redesenhada a partir dele
     private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
     private String perguntaAtual = "";                     // reimpressa a cada redesenho
+
+    public MenuConsole(ControladorDeMovimentoElevador movimento) {
+        this.movimento = movimento;
+    }
 
     // ---------- como mostrar ----------
 
@@ -77,7 +64,7 @@ public class MenuConsole implements Menu {
     private synchronized void desenharTela() {
         limparTela();
         if (ultimoPainel != null) {
-            System.out.println(desenharPainel(ultimoPainel));
+            System.out.println(QuadroDoPainel.desenhar(ultimoPainel));
         }
         // só os últimos avisos, pra simulação longa não empurrar o painel pra fora da tela
         for (String aviso : avisos.subList(Math.max(0, avisos.size() - MAXIMO_DE_AVISOS), avisos.size())) {
@@ -102,7 +89,7 @@ public class MenuConsole implements Menu {
     @Override
     public void iniciar() {
         central.notificarUI(); // mostra o painel inicial
-        ligarMotor();
+        movimento.ligar();
 
         while (true) {
             String linha = lerLinha("> ");
@@ -118,24 +105,8 @@ public class MenuConsole implements Menu {
                 escolherNormal(linha);
             }
         }
+        movimento.desligar();
         System.out.println("Central encerrada.");
-    }
-
-    // o motor fica rodando em segundo plano: se tem pedido, anda um passo; depois espera
-    // daemon = termina sozinho quando o programa principal acaba
-    private void ligarMotor() {
-        Thread motor = new Thread(() -> {
-            while (true) {
-                synchronized (central) {
-                    if (central.temPedidoParaAtender()) {
-                        central.irParaProximoAndar();
-                    }
-                }
-                esperar(); // fora do synchronized: enquanto o motor espera, o teclado pode apertar botões
-            }
-        });
-        motor.setDaemon(true);
-        motor.start();
     }
 
     private void escolherNormal(String linha) {
@@ -149,7 +120,7 @@ public class MenuConsole implements Menu {
         }
     }
 
-    // o motor retoma sozinho os pedidos pendentes depois de liberar
+    // o controlador de movimento retoma sozinho os pedidos pendentes depois de liberar
     private void escolherNaEmergencia(String linha) {
         if (linha.equalsIgnoreCase("l")) {
             apertar(new DesativarAlarme());
@@ -212,9 +183,9 @@ public class MenuConsole implements Menu {
 
         try {
             Simulacao simulacao = simulacoes.get(Integer.parseInt(escolha) - 1);
-            // o roteiro dita os passos: segura a central pra o motor não andar junto
+            // o roteiro dita os passos: segura a central pra o elevador não andar junto
             synchronized (central) {
-                simulacao.executar(this, PAUSA_ENTRE_PASSOS_MS);
+                simulacao.executar(this, movimento.getPausaEntrePassosMs());
             }
         } catch (NumberFormatException | IndexOutOfBoundsException e) {
             mostrarMensagem("Simulação inválida: " + escolha);
@@ -239,7 +210,7 @@ public class MenuConsole implements Menu {
     }
 
     // mostra a pergunta e espera o usuário digitar
-    // a espera fica FORA do synchronized, senão o motor não conseguiria redesenhar a tela
+    // a espera fica FORA do synchronized, senão o controlador de movimento não conseguiria redesenhar a tela
     private String lerLinha(String pergunta) {
         synchronized (this) {
             perguntaAtual = pergunta;
@@ -266,53 +237,5 @@ public class MenuConsole implements Menu {
         } catch (Exception e) {
             System.out.println(); // não conseguiu limpar: só pula uma linha
         }
-    }
-
-    private void esperar() {
-        try {
-            Thread.sleep(PAUSA_ENTRE_PASSOS_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    // formato do enunciado:
-    //   +-----------------+
-    //   | 5  8  6  2      |
-    //   +-----------------+
-    //   |  subindo  [ 3 ] |
-    //   +-----------------+
-    //   porta: fechada | alarmes: nenhum
-    private String desenharPainel(PainelInfo info) {
-        String lista = "";
-        for (String requisicao : info.getRequisicoes()) {
-            lista += requisicao + "  ";
-        }
-        lista = " " + lista.trim();
-        String status = " " + textoDoStatus(info.getStatus()) + "  [ " + info.getAndarAtual() + " ]";
-
-        int largura = Math.max(17, Math.max(lista.length(), status.length()) + 2);
-        String borda = "+" + "-".repeat(largura) + "+";
-
-        return borda + "\n"
-             + linhaDaCaixa(lista, largura) + "\n"
-             + borda + "\n"
-             + linhaDaCaixa(status, largura) + "\n"
-             + borda + "\n"
-             + "porta: " + (info.isPortaAberta() ? "aberta" : "fechada")
-             + " | alarmes: " + (info.emAlarme() ? String.join(", ", info.getAlarmesAtivos()) : "nenhum");
-    }
-
-    private String textoDoStatus(String status) {
-        switch (status) {
-            case "Subindo": return "subindo";
-            case "Descendo": return "descendo";
-            case "Emergencia": return "EMERGÊNCIA";
-            default: return "Atual"; // parado: o enunciado mostra "Atual [ 5 ]"
-        }
-    }
-
-    private String linhaDaCaixa(String conteudo, int largura) {
-        return "|" + conteudo + " ".repeat(largura - conteudo.length()) + "|";
     }
 }

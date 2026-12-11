@@ -74,6 +74,7 @@ public class CentralElevador implements ElevadorInterface {
     public void setAlgoritmo(AlgoritmoEscalonamento algoritmo) {
         algoritmo.setContexto(elevador);
         elevador.setAlgoritmo(algoritmo);
+        notificarUI(); // o painel mostra o algoritmo em uso
     }
 
     // ---------- porta ----------
@@ -154,7 +155,8 @@ public class CentralElevador implements ElevadorInterface {
                 getStatus(),
                 rotulosDasRequisicoes(),
                 elevador.isPortaAberta(),
-                alarmesAtivos);
+                alarmesAtivos,
+                elevador.getNomeAlgoritmo());
     }
 
     // como cada pedido aparece no painel: "8" (cabine), "3↑" e "7↓" (chamadas nos pavimentos)

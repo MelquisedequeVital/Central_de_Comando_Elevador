@@ -8,7 +8,7 @@ Simulador em Java de um elevador controlado por uma central de comando, com algo
 | **Disciplina** | Padrões de Projeto de Software |
 | **Período** | 5º |
 | **Professor** | Alex Sandro da Cunha Rêgo |
-| **Equipe** | Cauê, Melquisedeque e Ludmila |
+| **Equipe** | Melquisedeque Vital, Cauê Trajano e Mariana Ludmilla |
 
 ---
 
@@ -38,14 +38,21 @@ javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java Elevador).Fu
 java "-Dstdout.encoding=UTF-8" -cp out Elevador.Main
 ```
 
+Para usar a versão de texto (console) no lugar da janela:
+
+```powershell
+java "-Dstdout.encoding=UTF-8" -cp out Elevador.Main console
+```
+
 ### Linux / macOS / Git Bash, na pasta raiz do projeto
 
 ```bash
 javac -encoding UTF-8 -d out $(find Elevador -name "*.java")
-java -Dstdout.encoding=UTF-8 -cp out Elevador.Main
+java -Dstdout.encoding=UTF-8 -cp out Elevador.Main            # janela (Swing)
+java -Dstdout.encoding=UTF-8 -cp out Elevador.Main console    # console
 ```
 
-O primeiro comando compila tudo para a pasta `out/`; o segundo inicia a simulação.
+O primeiro comando compila tudo para a pasta `out/`; o segundo abre a **janela (Swing)**. Com o argumento `console`, a mesma central roda no terminal. Se a máquina não tiver tela gráfica, o console é usado automaticamente.
 
 > **Acentos aparecendo errado no Windows?** Rode `chcp 65001` no terminal antes do `java`. A opção `-Dstdout.encoding=UTF-8` já resolve na maioria dos casos.
 
@@ -57,7 +64,9 @@ Abra a pasta do projeto, abra `Elevador/Main.java` e clique em **Run** acima do 
 
 ## Como usar a simulação
 
-Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usando o algoritmo **SCAN**. O elevador começa parado no térreo, com a porta aberta. O painel é redesenhado no mesmo lugar a cada andar, com uma pausa entre os passos, para dar a impressão do elevador andando:
+Há duas interfaces para a mesma central: a **janela (Swing)**, que abre por padrão, e o **console**, com o argumento `console`. As duas usam os mesmos comandos, o mesmo controlador de movimento e as mesmas simulações.
+
+Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usando o algoritmo **SSTF** (na janela, dá para trocar pela lista **Algoritmo** a qualquer momento). O elevador começa parado no térreo, com a porta aberta. O painel é redesenhado no mesmo lugar a cada andar, com uma pausa entre os passos, para dar a impressão do elevador andando:
 
 ```
 +-----------------+
@@ -65,10 +74,21 @@ Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usand
 +-----------------+
 | subindo  [ 3 ]  |      <- status e andar atual
 +-----------------+
-porta: fechada | alarmes: nenhum
+porta: fechada | algoritmo: SSTF
+alarmes: nenhum
 ```
 
-### Menu
+### Janela (Swing)
+
+| Área | O que tem |
+|---|---|
+| **Prédio** (à esquerda) | Um andar por linha, do 9 ao térreo. A cabine aparece no poço do andar em que está, mostrando se a porta está aberta ou fechada (azul; vermelha na emergência). Cada andar tem os botões **↑/↓** do pavimento: o térreo não tem ↓ e o último andar não tem ↑. Andares e botões com pedido pendente ficam em laranja, como um botão aceso. |
+| **Quadro** (no alto) | O mesmo painel do enunciado do console: lista de pedidos, status e andar, porta, algoritmo e alarmes. |
+| **Cabine** | Botões dos andares, **Abrir porta**, **Fechar porta**, **Emergência** e **Liberar (técnico)**. Na emergência, só o Liberar fica ativo. |
+| **Central** | Escolha do **algoritmo** (FCFS, SSTF, SCAN) com o elevador funcionando, **Passar cartão** (usuário e senha) e a lista de **simulações** com o botão **Rodar simulação**. Durante uma simulação, os controles ficam desligados até ela acabar. |
+| **Avisos** (embaixo) | Recusas (andar restrito, porta em movimento, botão inexistente...) e as mensagens das simulações, com a hora. |
+
+### Menu (console)
 
 O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer momento, inclusive com o elevador em movimento.**
 
@@ -100,14 +120,14 @@ Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`
 | Item | Valor |
 |---|---|
 | Andares | 0 a 9 |
-| Algoritmo | SCAN |
+| Algoritmo | SSTF (trocável na janela) |
 | Andar restrito | 9 (cobertura) |
 | Usuário do cartão | `joao` / senha `1234` |
 
 ### Roteiro de demonstração
 
-1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SCAN (sobe 2 → 5 → 7) e para com a porta aberta em cada um.
-2. **SCAN indo ao extremo:** digite `0`. Como o elevador estava subindo, o SCAN segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado.
+1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SSTF, sempre o mais próximo (sobe 2 → 5 → 7), e para com a porta aberta em cada um.
+2. **SCAN indo ao extremo (janela):** escolha **SCAN** na lista **Algoritmo** e peça o `0`. O SCAN começa subindo, então segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado. Com o SSTF, ele desceria direto. No console, a simulação 3 da opção **T** mostra o mesmo.
 3. **Pedido no caminho, com o elevador andando:** no térreo, digite `6` e, enquanto ele sobe (no andar 1), digite `3`. O 3 entra na lista na hora e o elevador para nele antes de seguir para o 6.
 4. **Chamadas nos pavimentos:** com o elevador no 5, digite `8 3s 1 7d`. O painel mostra `8  3↑  1  7↓`, igual ao exemplo do enunciado. Digite também `0d 9s`: os dois são recusados, porque o térreo não tem botão de descer e o 9 não tem botão de subir.
 5. **Pedido inválido:** digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar nem uma opção`.
@@ -141,21 +161,23 @@ Para não depender de digitar tudo na hora, a opção **T** roda cenários já e
 Um clique de botão percorre o sistema sempre pelo mesmo caminho:
 
 ```
-MenuConsole ──> PainelComando ──> ComandoElevador ──> ProxyElevador ──> CentralElevador ──> ElevadorContexto
- (tela)          (invoker)         (IrParaOAndar...)   (andar restrito?)  (única central)     (estado + iterador)
+MenuSwing    ──> PainelComando ──> ComandoElevador ──> ProxyElevador ──> CentralElevador ──> ElevadorContexto
+ou MenuConsole   (invoker)         (IrParaOAndar...)   (andar restrito?)  (única central)     (estado + iterador)
                                                                                │
                                                                                └──> notifica a tela e os alarmes
 ```
 
-1. O **MenuConsole** lê o que o usuário digita e cria um **comando** (`IrParaOAndar(5)`, `ChamarElevador(3, SUBIR)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
+1. A tela (**MenuSwing**, num clique, ou **MenuConsole**, pelo que o usuário digita) cria um **comando** (`IrParaOAndar(5)`, `ChamarElevador(3, SUBIR)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
 2. O comando fala com a central através do **ProxyElevador**, que recusa pedidos a andares restritos sem cartão (lançando `RequisicaoNegadaException`). Porta e alarme passam direto.
 3. A **CentralElevador** (única no sistema) guarda o pedido na lista do **ElevadorContexto**.
-4. Um **motor** (uma thread em segundo plano no `MenuConsole`) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a thread principal continua lendo o teclado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
+4. Um **controlador de movimento** (`ControladorDeMovimentoElevador`, uma thread em segundo plano, separada da tela para servir a qualquer interface) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a tela continua recebendo cliques ou o que é digitado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
    - **Parado**: pergunta ao **algoritmo de escalonamento** qual é o próximo andar, fecha a porta e passa para *Subindo* ou *Descendo*.
    - **Subindo / Descendo**: anda um andar e pergunta de novo ao algoritmo (`reavaliarDestino()`); se ele apontar um andar **no caminho**, o elevador para lá antes. Ao chegar ao destino, remove o pedido da lista, volta a *Parado* e abre a porta.
    - **Emergencia**: não se move até o técnico liberar.
 5. Os algoritmos (**FCFS, SSTF, SCAN**) só **leem** a lista viva de pedidos; quem remove é o estado ao chegar. Assim, um pedido feito com o elevador andando entra na conta já no andar seguinte.
 6. A cada mudança, a central monta um **PainelInfo** (uma "foto" só de leitura do elevador) e avisa os observadores da tela. No botão de emergência, avisa também os observadores de alarme.
+
+No Swing, os cliques não mexem na central direto da thread da janela: vão para uma fila de ações (uma thread própria), e a janela só é redesenhada pela thread do Swing (`SwingUtilities.invokeLater`). Assim a janela nunca congela, nem durante uma simulação.
 
 A única classe que escreve no console é a `MenuConsole`. O resto do sistema comunica mensagens lançando exceções (que o menu transforma em avisos) ou notificando a tela pelo `PainelInfo`.
 
@@ -172,7 +194,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | **Singleton** | `CentralElevador` (`iniciar` / `getInstance`) e `ProxyElevador` (`getInstance`) | Garante uma única central e um único proxy para comandos, menu e trava de segurança. |
 | **State** | `estados/`: `ElevadorContexto`, `EstadoElevador`, `Parado`, `Subindo`, `Descendo`, `Emergencia` | O "próximo passo" do elevador muda conforme o estado, sem cadeias de `if`. As regras da porta ficam no estado certo. |
 | **Iterator / Strategy** | `iteradores/`: `SchedulingIterator` (`temProx` / `prox`), `AlgoritmoEscalonamento` (abstrato), `FCFS`, `SSTF`, `SCAN` | Cada algoritmo percorre a lista de pedidos numa ordem diferente e pode ser trocado com `central.setAlgoritmo(...)` sem alterar a central. |
-| **Observer** | `UI/UIObserver` (tela) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. |
+| **Observer** | `UI/UIObserver` (telas `MenuSwing` e `MenuConsole`) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. |
 | **Template Method** | `simulacao/Simulacao` (abstrata): `executar()` é o método-modelo (`final`) e chama o passo abstrato `roteiro()` | O "esqueleto" de toda simulação (preparar o elevador, anunciar o título, rodar, mostrar o fim ou o erro) fica num só lugar; cada simulação concreta escreve apenas o seu roteiro. |
 
 ---
@@ -183,9 +205,10 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Classe | Papel |
 |---|---|
-| `Main` | Monta o cenário: inicia a central, escolhe o algoritmo, registra alarmes, cadastra o cartão e o andar restrito, e inicia o menu. |
+| `Main` | Monta o cenário: inicia a central, escolhe o algoritmo, registra alarmes, cadastra o cartão e o andar restrito, cria o controlador de movimento e inicia o menu. |
 | `Sentido` | Enum `SUBIR` / `DESCER` dos botões ↑/↓ dos pavimentos, com o símbolo mostrado no painel. |
 | `ElevadorInterface` | Interface comum da central e do proxy: `adicionarRequisicao`, `chamarElevador`, `abrirPorta`, `fecharPorta`, `notificarAlarme`, `desativarAlarme`. |
+| `ControladorDeMovimentoElevador` | Thread em segundo plano que faz o elevador andar: enquanto houver pedido, dá um passo e espera (1,2 s, definido no `Main`). Fica fora da tela, então o console e uma futura tela Swing usam o mesmo controlador. |
 | `CentralElevador` | Singleton. Dá os passos da simulação, troca o algoritmo e notifica tela e alarmes. |
 
 ### `comandos` (Command)
@@ -234,15 +257,18 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Classe | Papel |
 |---|---|
 | `UIObserver` | Interface da tela: `atualizaInterface(PainelInfo)` e `mostrarMensagem`. |
-| `Menu` | Interface que estende `UIObserver` e acrescenta `iniciar()`. Para trocar a interface (ex.: Swing), basta outra classe que implementa `Menu`. |
-| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o motor (thread que anda um andar a cada 1,2 s). É a única classe que imprime. |
-| `PainelInfo` | "Foto" imutável do elevador entregue à tela. |
+| `Menu` | Interface que estende `UIObserver` e acrescenta `iniciar()`. As duas telas implementam `Menu`; o `Main` escolhe qual usar. |
+| `MenuSwing` | Janela gráfica: prédio com a cabine e os botões ↑/↓, quadro do painel, botões da cabine, escolha do algoritmo, cartão, simulações e avisos. Cada botão é um comando. Os cliques vão para uma fila de ações fora da thread do Swing. |
+| `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o `ControladorDeMovimentoElevador` ao iniciar e o desliga ao sair. É a única classe que imprime. |
+| `PainelInfo` | "Foto" imutável do elevador entregue à tela (andar, status, pedidos, porta, alarmes e algoritmo). |
+| `QuadroDoPainel` | Monta o texto do painel no formato do enunciado. O console e o Swing mostram o mesmo quadro. |
 
 ### `simulacao` (Template Method)
 
 | Classe | Papel |
 |---|---|
 | `Simulacao` | Classe abstrata. `executar()` (final) define a sequência de toda simulação e chama `roteiro()`. Oferece ações prontas para os roteiros: `irPara`, `algoritmo`, `pedir`, `andar`, `rodar`, `emergencia`, `liberar`, `passarCartao`, e registra o trajeto percorrido. |
+| `Simulacoes` | Lista das simulações oferecidas pelas duas telas. |
 | `FcfsEnunciado`, `SstfEnunciado`, `ScanEnunciado` | Exemplos do enunciado para cada algoritmo. |
 | `ScanNosExtremos`, `CasosLimite`, `PedidoNoCaminho`, `TrocaDeAlgoritmo` | Comportamento do escalonamento em situações especiais. |
 | `EmergenciaNoCaminho`, `ControleDeAcesso` | Botão de emergência e andares restritos (proxy). |
@@ -262,10 +288,10 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Parado: aguardando e com a porta aberta | ✅ | Estado `Parado`; quando não há pedidos, não faz nada. |
 | Sobe ou desce conforme o andar e o pedido da vez | ✅ | `Parado` compara o próximo andar com o atual e passa para `Subindo` ou `Descendo`. |
 | Porta fecha ao iniciar o percurso e abre ao chegar | ✅ | `Parado` fecha a porta ao trocar de estado; `Subindo`/`Descendo` abrem ao chegar ao destino. |
-| Painel com status, andar e lista de requisições | ✅ | `MenuConsole` desenha o quadro no formato do enunciado a cada passo, a partir do `PainelInfo`. |
+| Painel com status, andar e lista de requisições | ✅ | `QuadroDoPainel` monta o quadro no formato do enunciado a partir do `PainelInfo`; o console e a janela o mostram a cada passo. A janela também desenha o prédio com a cabine. |
 | Botões de subir/descer nos andares | ✅ | Comando `ChamarElevador(andar, Sentido)`, digitado como `3s` / `7d`. O andar entra na mesma lista de pedidos e o sentido fica anotado no `ElevadorContexto`, para o painel mostrar `3↑` / `7↓` como no enunciado. Ao chegar no andar, cabine e chamadas daquele andar são atendidas juntas. Botões que não existem (`0↓`, último andar `↑`) são recusados. Como nos exemplos do enunciado, os algoritmos usam só o andar, e não o sentido. |
-| SCAN como protocolo principal | ✅ | `Main` usa `new SCAN()`. Reproduz o exemplo do enunciado: 5 → 7 → 8 → 9 → 3 → 1 (12 andares). |
-| Algoritmos FCFS, SSTF e SCAN selecionáveis sem mudar a central | ✅ | `central.setAlgoritmo(new FCFS() / new SSTF() / new SCAN())`. FCFS: 5 → 8 → 3 → 1 → 7 (16 andares). SSTF: 5 → 7 → 8 → 3 → 1 (10 andares). |
+| SCAN como protocolo principal | ✅ | O `SCAN` está implementado e reproduz o exemplo do enunciado: 5 → 7 → 8 → 9 → 3 → 1 (12 andares). O `Main` inicia com `new SSTF()`, que o enunciado também permite, e o SCAN pode ser escolhido na lista **Algoritmo** da janela. |
+| Algoritmos FCFS, SSTF e SCAN selecionáveis sem mudar a central | ✅ | `central.setAlgoritmo(new FCFS() / new SSTF() / new SCAN())`. Em tempo de execução, pela lista **Algoritmo** da janela, sem reiniciar e sem alterar a central. FCFS: 5 → 8 → 3 → 1 → 7 (16 andares). SSTF: 5 → 7 → 8 → 3 → 1 (10 andares). |
 | Ao terminar, fica parado no andar onde está | ✅ | Com a lista vazia, `Parado` não se move. |
 | **Requisito novo** com padrão ainda não usado | ✅ | **Andares restritos com cartão de acesso** (ex.: cobertura), resolvido com **Proxy**. Além disso, o **botão de emergência** com alarme, lâmpada e trava, resolvido com **Observer** + **State**. |
 
@@ -278,11 +304,11 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | SOLID | Cada classe tem uma responsabilidade (tela, comandos, acesso, estados, algoritmos). Novos comandos, estados, algoritmos, alarmes ou telas entram como classes novas, sem alterar as existentes (aberto/fechado). Comandos dependem de `ElevadorInterface`, a central de `UIObserver` e `SistemaDeAlarme`, o contexto de `SchedulingIterator`, sempre abstrações. |
 | Encapsulamento | Atributos privados; a lista de pedidos sai como lista não modificável; a tela recebe um `PainelInfo` imutável e não acessa a central diretamente para desenhar. |
 | Exceções | `RequisicaoNegadaException` (andar restrito, senha errada); `IllegalArgumentException` (andar fora do prédio, botão ↑/↓ que não existe); `IllegalStateException` (central não iniciada ou iniciada duas vezes, movimento além dos limites). O menu captura e mostra a mensagem, sem derrubar o programa. |
-| Reuso | Classes base abstratas `ComandoElevador`, `AlgoritmoEscalonamento` e `Simulacao` concentram o código comum. |
-| Baixo acoplamento | A central não conhece o console nem os alarmes concretos; os algoritmos não conhecem os estados. |
+| Reuso | Classes base abstratas `ComandoElevador`, `AlgoritmoEscalonamento` e `Simulacao` concentram o código comum. As duas telas reaproveitam os comandos, o `ControladorDeMovimentoElevador`, o `QuadroDoPainel` e a lista `Simulacoes`. |
+| Baixo acoplamento | A central não conhece o console, a janela nem os alarmes concretos; os algoritmos não conhecem os estados. |
 | Mínimo de 5 padrões | 7 padrões (ver tabela acima). |
-| Sem `System.out.println` nos métodos do modelo | Só a `MenuConsole` imprime. As demais classes lançam exceções ou notificam a tela. |
-| Cenário fácil de entender | Painel redesenhado no lugar, com pausa entre os andares, e avisos claros para cada recusa. |
+| Sem `System.out.println` nos métodos do modelo | Só a `MenuConsole` imprime; a janela Swing mostra tudo em componentes. As demais classes lançam exceções ou notificam a tela. |
+| Cenário fácil de entender | Janela com o prédio e a cabine andando, ou painel redesenhado no lugar no console, com pausa entre os andares e avisos claros para cada recusa. |
 
 ### Requisitos de execução
 
@@ -290,7 +316,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|
 | E1: povoar dados a partir de CSV | ❌ Ainda não implementado: o cenário (andares, algoritmo, usuário e andar restrito) é configurado no `Main`. |
 | E2: fácil de executar em outra máquina | ✅ Só precisa do JDK; dois comandos (ver [Como executar](#como-executar)). |
-| E3: cenário de simulação organizado | ✅ 9 [simulações prontas](#simulações-prontas-opção-t) na opção **T** do menu, além do [roteiro de demonstração](#roteiro-de-demonstração) manual. |
+| E3: cenário de simulação organizado | ✅ 9 [simulações prontas](#simulações-prontas-opção-t) na lista da janela ou na opção **T** do console, além do [roteiro de demonstração](#roteiro-de-demonstração) manual. |
 
 ---
 
@@ -307,12 +333,14 @@ Elevador/
 ├── Main.java
 ├── CentralElevador.java
 ├── ElevadorInterface.java
+├── ControladorDeMovimentoElevador.java
+├── Sentido.java
 ├── comandos/     Command
 ├── proxy/        Proxy
 ├── estados/      State
 ├── iteradores/   Iterator / Strategy
 ├── alarmes/      Observer (alarmes)
-├── UI/           Observer (tela)
+├── UI/           Observer (telas Swing e console)
 └── simulacao/    Template Method (simulações da opção T)
 docs/
 └── diagrama_elevador.svg
