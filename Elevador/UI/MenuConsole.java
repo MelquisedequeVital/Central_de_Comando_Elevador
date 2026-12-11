@@ -14,6 +14,11 @@ import Elevador.proxy.ProxyElevador;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 // precisa ser criada depois de CentralElevador.iniciar(...)
+//
+// duas "linhas de execução" (threads) trabalham ao mesmo tempo:
+//   - o MOTOR anda um andar a cada PAUSA_ENTRE_PASSOS_MS
+//   - a principal lê o teclado, então dá pra pedir andar com o elevador andando
+// as duas mexem na mesma central, por isso tudo que mexe nela fica dentro de synchronized (central)
 public class MenuConsole implements Menu {
 
     private static final int PAUSA_ENTRE_PASSOS_MS = 1200;
@@ -22,25 +27,44 @@ public class MenuConsole implements Menu {
     private final ProxyElevador proxy = ProxyElevador.getInstance();
     private final PainelComando painel = new PainelComando();
     private final Scanner entrada = new Scanner(System.in);
+
+    private PainelInfo ultimoPainel;                       // a tela é sempre redesenhada a partir dele
     private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
+    private String perguntaAtual = "";                     // reimpressa a cada redesenho
 
     // ---------- como mostrar ----------
 
-    // a cada andar: limpa a tela, desenha o painel no mesmo lugar e espera um pouco
     @Override
-    public void atualizaInterface(PainelInfo info) {
-        limparTela();
-        System.out.println(desenharPainel(info));
-        for (String aviso : avisos) {
-            System.out.println("  [!] " + aviso);
-        }
-        esperar();
+    public synchronized void atualizaInterface(PainelInfo info) {
+        ultimoPainel = info;
+        desenharTela();
     }
 
     @Override
-    public void mostrarMensagem(String mensagem) {
+    public synchronized void mostrarMensagem(String mensagem) {
         avisos.add(mensagem);
-        System.out.println("  [!] " + mensagem);
+        desenharTela();
+    }
+
+    // limpa e desenha tudo no mesmo lugar: painel, avisos, opções e a pergunta
+    private synchronized void desenharTela() {
+        limparTela();
+        if (ultimoPainel != null) {
+            System.out.println(desenharPainel(ultimoPainel));
+        }
+        for (String aviso : avisos) {
+            System.out.println("  [!] " + aviso);
+        }
+        System.out.println();
+        if (emEmergencia()) {
+            System.out.println(" Elevador travado em emergência.");
+            System.out.println(" L) Liberar elevador (técnico)    S) Sair");
+        } else {
+            System.out.println(" Digite o(s) andar(es), ex.: 5 8 2 (0 a " + central.getUltimoAndar() + ")");
+            System.out.println(" E) Botão de emergência    C) Passar cartão    S) Sair");
+        }
+        System.out.print(perguntaAtual);
+        System.out.flush();
     }
 
     // ---------- como rodar ----------
@@ -48,64 +72,68 @@ public class MenuConsole implements Menu {
     @Override
     public void iniciar() {
         central.notificarUI(); // mostra o painel inicial
+        ligarMotor();
 
         while (true) {
-            mostrarOpcoes();
-            String opcao = lerLinha("Opção: ");
-            if (opcao == null || opcao.equals("0")) {
-                break; // 0 ou fim da entrada: sai
+            String linha = lerLinha("> ");
+            if (linha == null || linha.equalsIgnoreCase("s")) {
+                break; // S ou fim da entrada: sai
+            }
+            if (linha.isEmpty()) {
+                continue;
             }
             if (emEmergencia()) {
-                escolherNaEmergencia(opcao);
+                escolherNaEmergencia(linha);
             } else {
-                escolherNormal(opcao);
+                escolherNormal(linha);
             }
         }
         System.out.println("Central encerrada.");
     }
 
-    private void mostrarOpcoes() {
-        System.out.println();
-        if (emEmergencia()) {
-            System.out.println(" Elevador travado em emergência.");
-            System.out.println(" 1) Liberar elevador (técnico)    0) Sair");
-        } else {
-            System.out.println(" 1) Ir para andar(es)    2) Botão de emergência    3) Passar cartão    0) Sair");
+    // o motor fica rodando em segundo plano: se tem pedido, anda um passo; depois espera
+    // daemon = termina sozinho quando o programa principal acaba
+    private void ligarMotor() {
+        Thread motor = new Thread(() -> {
+            while (true) {
+                synchronized (central) {
+                    if (central.temPedidoParaAtender()) {
+                        central.irParaProximoAndar();
+                    }
+                }
+                esperar(); // fora do synchronized: enquanto o motor espera, o teclado pode apertar botões
+            }
+        });
+        motor.setDaemon(true);
+        motor.start();
+    }
+
+    private void escolherNormal(String linha) {
+        switch (linha.toLowerCase()) {
+            case "e": apertar(new AcionarAlarme()); break;
+            case "c": passarCartao(); break;
+            default: pedirAndares(linha);
         }
     }
 
-    private void escolherNormal(String opcao) {
-        switch (opcao) {
-            case "1": pedirAndares(); break;
-            case "2": apertar(new AcionarAlarme()); break;
-            case "3": passarCartao(); break;
-            default: mostrarMensagem("Opção inválida: " + opcao);
-        }
-    }
-
-    private void escolherNaEmergencia(String opcao) {
-        if (opcao.equals("1")) {
+    // o motor retoma sozinho os pedidos pendentes depois de liberar
+    private void escolherNaEmergencia(String linha) {
+        if (linha.equalsIgnoreCase("l")) {
             apertar(new DesativarAlarme());
-            executarAteParar(); // retoma os pedidos que ficaram pendentes
         } else {
-            mostrarMensagem("Opção inválida: " + opcao);
+            mostrarMensagem("Opção inválida: " + linha);
         }
     }
 
     // aceita vários andares de uma vez, como na cabine: "5 8 2"
-    private void pedirAndares() {
-        String linha = lerLinha("Andar(es) (0 a " + central.getUltimoAndar() + ", separados por espaço): ");
-        if (linha == null || linha.isEmpty()) {
-            return;
-        }
+    private void pedirAndares(String linha) {
         for (String parte : linha.split("\\s+")) {
             try {
                 apertar(new IrParaOAndar(Integer.parseInt(parte)));
             } catch (NumberFormatException e) {
-                mostrarMensagem("\"" + parte + "\" não é um andar");
+                mostrarMensagem("\"" + parte + "\" não é um andar nem uma opção");
             }
         }
-        executarAteParar();
     }
 
     // leitor de cartão: libera UM pedido a andar restrito
@@ -113,7 +141,9 @@ public class MenuConsole implements Menu {
         String usuario = lerLinha("Usuário: ");
         String senha = lerLinha("Senha: ");
         try {
-            proxy.autenticar(usuario, senha);
+            synchronized (central) {
+                proxy.autenticar(usuario, senha);
+            }
             mostrarMensagem("Cartão aceito: escolha o andar restrito");
         } catch (RuntimeException e) {
             mostrarMensagem(e.getMessage());
@@ -124,17 +154,12 @@ public class MenuConsole implements Menu {
     // se o pedido for recusado (andar que não existe, andar restrito...), o motivo vira aviso na tela
     private void apertar(ComandoElevador comando) {
         try {
-            painel.setComando(comando);
-            painel.apertarBotao();
+            synchronized (central) {
+                painel.setComando(comando);
+                painel.apertarBotao();
+            }
         } catch (RuntimeException e) {
             mostrarMensagem(e.getMessage());
-        }
-    }
-
-    // anda andar por andar até atender todos os pedidos
-    private void executarAteParar() {
-        while (central.temPedidoParaAtender()) {
-            central.irParaProximoAndar();
         }
     }
 
@@ -142,11 +167,19 @@ public class MenuConsole implements Menu {
         return central.getStatus().equals("Emergencia");
     }
 
-    // cada vez que o usuário digita, os avisos antigos somem
+    // mostra a pergunta e espera o usuário digitar
+    // a espera fica FORA do synchronized, senão o motor não conseguiria redesenhar a tela
     private String lerLinha(String pergunta) {
-        System.out.print(pergunta);
-        avisos.clear();
-        return entrada.hasNextLine() ? entrada.nextLine().trim() : null;
+        synchronized (this) {
+            perguntaAtual = pergunta;
+            desenharTela();
+        }
+        String linha = entrada.hasNextLine() ? entrada.nextLine().trim() : null;
+        synchronized (this) {
+            avisos.clear(); // cada nova entrada é uma nova ação: os avisos antigos somem
+            perguntaAtual = "";
+        }
+        return linha;
     }
 
     // ---------- tela ----------
