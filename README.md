@@ -74,7 +74,7 @@ O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer mo
 
 ```
  Digite o(s) andar(es), ex.: 5 8 2 (0 a 9)
- E) Botão de emergência    C) Passar cartão    S) Sair
+ E) Botão de emergência    C) Passar cartão    T) Simulações    S) Sair
 >
 ```
 
@@ -83,6 +83,7 @@ O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer mo
 | **Números** | Pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`), como apertar vários botões na cabine. |
 | **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
 | **C** | Passa o cartão de acesso (usuário e senha). Libera **um** pedido para um andar restrito. |
+| **T** | Abre a lista de [simulações prontas](#simulações-prontas-opção-t) e roda a escolhida. |
 | **S** | Encerra a central. |
 
 Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`. Ao liberar, o elevador retoma sozinho os pedidos que ficaram pendentes.
@@ -108,6 +109,24 @@ Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`
 6. **Cartão errado:** `C`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
 7. **Cartão certo:** `C`, `joao` / `1234`; depois digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
 8. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. `L` (técnico) desliga os alarmes e o elevador retoma sozinho a descida até o 0.
+
+### Simulações prontas (opção T)
+
+Para não depender de digitar tudo na hora, a opção **T** roda cenários já escritos em código (pacote `simulacao`). Cada simulação posiciona o elevador, faz os pedidos pelos mesmos comandos do menu e, no fim, mostra o trajeto percorrido e o total de andares, junto com o resultado esperado para comparar.
+
+| # | Simulação | O que mostra | Trajeto esperado |
+|---|---|---|---|
+| 1 | FCFS: exemplo do enunciado | Atende na ordem de chegada; passa pelo 7 sem parar | 5 → 8 → 3 → 1 → 7 (16 andares) |
+| 2 | SSTF: exemplo do enunciado | Sempre o mais próximo; no empate (3 e 7), prefere subir | 5 → 7 → 8 → 3 → 1 (10 andares) |
+| 3 | SCAN: exemplo do enunciado | Segue até o extremo do prédio e só então inverte | 5 → 7 → 8 → 9 → 3 → 1 (12 andares) |
+| 4 | SCAN nos extremos | Já estando no topo (ou no térreo), inverte na hora | 9 → 4 → 1 → 0 e depois 0 → 3 → 8 |
+| 5 | Casos limite | Pedido no próprio andar só abre a porta; botão repetido entra uma vez; andares 10 e -1 são recusados | 4 (0 andares) e 4 → 7 |
+| 6 | Pedido com o elevador andando | O mesmo pedido feito no meio da viagem, nos 3 algoritmos | FCFS: 0 → 6 → 3; SSTF e SCAN: 0 → 3 → 6 |
+| 7 | Troca de algoritmo em execução | Começa em FCFS e troca para SSTF com pedidos pendentes | 5 → 8 → 7 → 3 → 1 (10 andares) |
+| 8 | Emergência no meio da viagem | Trava com os 3 alarmes; pedido feito na trava entra na lista, mas o elevador não anda; retoma ao liberar | 0 → 5 → 7 |
+| 9 | Controle de acesso | 9 sem cartão e senha errada são recusados; cartão certo libera um pedido; emergência não exige cartão | 0 → 9, 9 → 4, 4 → 2 |
+
+> Na simulação 9, se alguém tiver passado o cartão pela opção `C` e não tiver usado, o primeiro pedido ao 9 será aceito, pois o proxy guarda o cartão até ele ser usado.
 
 ---
 
@@ -138,7 +157,7 @@ A única classe que escreve no console é a `MenuConsole`. O resto do sistema co
 
 ## Padrões de projeto utilizados
 
-São **6 padrões**. Uma explicação mais detalhada, com trechos de código, está no artefato da equipe *Padrões do elevador*.
+São **7 padrões**. Uma explicação mais detalhada, com trechos de código, está no artefato da equipe *Padrões do elevador*.
 
 | Padrão | Onde | Para quê |
 |---|---|---|
@@ -148,6 +167,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | **State** | `estados/`: `ElevadorContexto`, `EstadoElevador`, `Parado`, `Subindo`, `Descendo`, `Emergencia` | O "próximo passo" do elevador muda conforme o estado, sem cadeias de `if`. As regras da porta ficam no estado certo. |
 | **Iterator / Strategy** | `iteradores/`: `SchedulingIterator` (`temProx` / `prox`), `AlgoritmoEscalonamento` (abstrato), `FCFS`, `SSTF`, `SCAN` | Cada algoritmo percorre a lista de pedidos numa ordem diferente e pode ser trocado com `central.setAlgoritmo(...)` sem alterar a central. |
 | **Observer** | `UI/UIObserver` (tela) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. |
+| **Template Method** | `simulacao/Simulacao` (abstrata): `executar()` é o método-modelo (`final`) e chama o passo abstrato `roteiro()` | O "esqueleto" de toda simulação (preparar o elevador, anunciar o título, rodar, mostrar o fim ou o erro) fica num só lugar; cada simulação concreta escreve apenas o seu roteiro. |
 
 ---
 
@@ -211,6 +231,15 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | `MenuConsole` | Interface de texto: lê os comandos, desenha o painel e mostra os avisos. Liga o motor (thread que anda um andar a cada 1,2 s). É a única classe que imprime. |
 | `PainelInfo` | "Foto" imutável do elevador entregue à tela. |
 
+### `simulacao` (Template Method)
+
+| Classe | Papel |
+|---|---|
+| `Simulacao` | Classe abstrata. `executar()` (final) define a sequência de toda simulação e chama `roteiro()`. Oferece ações prontas para os roteiros: `irPara`, `algoritmo`, `pedir`, `andar`, `rodar`, `emergencia`, `liberar`, `passarCartao`, e registra o trajeto percorrido. |
+| `FcfsEnunciado`, `SstfEnunciado`, `ScanEnunciado` | Exemplos do enunciado para cada algoritmo. |
+| `ScanNosExtremos`, `CasosLimite`, `PedidoNoCaminho`, `TrocaDeAlgoritmo` | Comportamento do escalonamento em situações especiais. |
+| `EmergenciaNoCaminho`, `ControleDeAcesso` | Botão de emergência e andares restritos (proxy). |
+
 ---
 
 ## Como cada requisito foi resolvido
@@ -242,9 +271,9 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | SOLID | Cada classe tem uma responsabilidade (tela, comandos, acesso, estados, algoritmos). Novos comandos, estados, algoritmos, alarmes ou telas entram como classes novas, sem alterar as existentes (aberto/fechado). Comandos dependem de `ElevadorInterface`, a central de `UIObserver` e `SistemaDeAlarme`, o contexto de `SchedulingIterator`, sempre abstrações. |
 | Encapsulamento | Atributos privados; a lista de pedidos sai como lista não modificável; a tela recebe um `PainelInfo` imutável e não acessa a central diretamente para desenhar. |
 | Exceções | `RequisicaoNegadaException` (andar restrito, senha errada); `IllegalArgumentException` (andar fora do prédio); `IllegalStateException` (central não iniciada ou iniciada duas vezes, movimento além dos limites). O menu captura e mostra a mensagem, sem derrubar o programa. |
-| Reuso | Classes base abstratas `ComandoElevador` e `AlgoritmoEscalonamento` concentram o código comum. |
+| Reuso | Classes base abstratas `ComandoElevador`, `AlgoritmoEscalonamento` e `Simulacao` concentram o código comum. |
 | Baixo acoplamento | A central não conhece o console nem os alarmes concretos; os algoritmos não conhecem os estados. |
-| Mínimo de 5 padrões | 6 padrões (ver tabela acima). |
+| Mínimo de 5 padrões | 7 padrões (ver tabela acima). |
 | Sem `System.out.println` nos métodos do modelo | Só a `MenuConsole` imprime. As demais classes lançam exceções ou notificam a tela. |
 | Cenário fácil de entender | Painel redesenhado no lugar, com pausa entre os andares, e avisos claros para cada recusa. |
 
@@ -254,7 +283,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|
 | E1: povoar dados a partir de CSV | ❌ Ainda não implementado: o cenário (andares, algoritmo, usuário e andar restrito) é configurado no `Main`. |
 | E2: fácil de executar em outra máquina | ✅ Só precisa do JDK; dois comandos (ver [Como executar](#como-executar)). |
-| E3: cenário de simulação organizado | ✅ Ver o [roteiro de demonstração](#roteiro-de-demonstração). |
+| E3: cenário de simulação organizado | ✅ 9 [simulações prontas](#simulações-prontas-opção-t) na opção **T** do menu, além do [roteiro de demonstração](#roteiro-de-demonstração) manual. |
 
 ---
 
@@ -276,7 +305,8 @@ Elevador/
 ├── estados/      State
 ├── iteradores/   Iterator / Strategy
 ├── alarmes/      Observer (alarmes)
-└── UI/           Observer (tela)
+├── UI/           Observer (tela)
+└── simulacao/    Template Method (simulações da opção T)
 docs/
 └── diagrama_elevador.svg
 ```

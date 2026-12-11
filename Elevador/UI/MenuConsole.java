@@ -11,8 +11,16 @@ import Elevador.comandos.DesativarAlarme;
 import Elevador.comandos.IrParaOAndar;
 import Elevador.comandos.PainelComando;
 import Elevador.proxy.ProxyElevador;
+import Elevador.simulacao.CasosLimite;
+import Elevador.simulacao.ControleDeAcesso;
+import Elevador.simulacao.EmergenciaNoCaminho;
+import Elevador.simulacao.FcfsEnunciado;
+import Elevador.simulacao.PedidoNoCaminho;
 import Elevador.simulacao.ScanEnunciado;
+import Elevador.simulacao.ScanNosExtremos;
 import Elevador.simulacao.Simulacao;
+import Elevador.simulacao.SstfEnunciado;
+import Elevador.simulacao.TrocaDeAlgoritmo;
 
 // interface de texto: é a ÚNICA classe que imprime no console
 // precisa ser criada depois de CentralElevador.iniciar(...)
@@ -33,7 +41,15 @@ public class MenuConsole implements Menu {
 
     // simulações da opção T: pra criar uma nova, basta uma classe que estende Simulacao e entrar aqui
     private final List<Simulacao> simulacoes = List.of(
-            new ScanEnunciado());
+            new FcfsEnunciado(),
+            new SstfEnunciado(),
+            new ScanEnunciado(),
+            new ScanNosExtremos(),
+            new CasosLimite(),
+            new PedidoNoCaminho(),
+            new TrocaDeAlgoritmo(),
+            new EmergenciaNoCaminho(),
+            new ControleDeAcesso());
 
     private PainelInfo ultimoPainel;                       // a tela é sempre redesenhada a partir dele
     private final List<String> avisos = new ArrayList<>(); // ficam na tela até o usuário digitar de novo
