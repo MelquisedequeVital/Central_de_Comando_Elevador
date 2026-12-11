@@ -2,8 +2,13 @@ package Elevador.estados;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+import Elevador.Sentido;
 import Elevador.iteradores.SchedulingIterator;
 
 public class ElevadorContexto {
@@ -16,6 +21,9 @@ public class ElevadorContexto {
     private int andarAtual = TERREO;        // enunciado: começa parado no térreo
     private int destino = TERREO;           // andar para onde o elevador está indo agora
     private final List<Integer> requisicoes = new ArrayList<>();
+    // chamadas feitas nos pavimentos (botões ↑/↓): andar -> sentidos pedidos
+    // o andar também entra em requisicoes; o sentido serve pro painel mostrar 3↑, 7↓
+    private final Map<Integer, Set<Sentido>> chamadas = new HashMap<>();
     private boolean portaAberta = true;     // enunciado: parado = porta aberta
 
     public ElevadorContexto(int ultimoAndar) {
@@ -160,8 +168,30 @@ public class ElevadorContexto {
         }
     }
 
+    // botão ↑/↓ do pavimento: o andar entra na lista como qualquer pedido e o sentido fica anotado
+    // o térreo não tem botão de descer e o último andar não tem botão de subir
+    public void adicionarChamada(int andar, Sentido sentido) {
+        validarAndar(andar);
+        if (sentido == Sentido.SUBIR && andar == ultimoAndar) {
+            throw new IllegalArgumentException("O andar " + andar + " é o último: não tem botão de subir");
+        }
+        if (sentido == Sentido.DESCER && andar == TERREO) {
+            throw new IllegalArgumentException("O térreo não tem botão de descer");
+        }
+        adicionarRequisicao(andar);
+        chamadas.computeIfAbsent(andar, a -> EnumSet.noneOf(Sentido.class)).add(sentido);
+    }
+
+    // ao chegar no andar, atende todo mundo que está lá: cabine e chamadas ↑/↓
     public void removerRequisicao(int andar) {
         requisicoes.remove(Integer.valueOf(andar)); // Integer pra remover o valor, não a posição
+        chamadas.remove(andar);
+    }
+
+    // sentidos chamados no pavimento (vazio se o pedido veio só da cabine)
+    public Set<Sentido> getSentidosChamados(int andar) {
+        Set<Sentido> sentidos = chamadas.get(andar);
+        return sentidos == null ? Collections.emptySet() : Collections.unmodifiableSet(sentidos);
     }
 
     // só leitura: os iteradores consultam, mas quem altera é o contexto

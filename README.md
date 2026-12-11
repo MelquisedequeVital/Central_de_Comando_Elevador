@@ -61,7 +61,7 @@ Ao iniciar, a central cria um prédio com **térreo + 9 andares (0 a 9)**, usand
 
 ```
 +-----------------+
-| 5  8  2         |      <- lista de requisições
+| 5  3↑  7↓       |      <- lista de requisições (↑/↓ = chamada no pavimento)
 +-----------------+
 | subindo  [ 3 ]  |      <- status e andar atual
 +-----------------+
@@ -73,7 +73,8 @@ porta: fechada | alarmes: nenhum
 O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer momento, inclusive com o elevador em movimento.**
 
 ```
- Digite o(s) andar(es), ex.: 5 8 2 (0 a 9)
+ Cabine: digite o(s) andar(es), ex.: 5 8 2 (0 a 9)
+ Pavimento: andar + s (subir) ou d (descer), ex.: 3s 7d
  A) Abrir porta    F) Fechar porta    E) Botão de emergência
  C) Passar cartão    T) Simulações    S) Sair
 >
@@ -81,7 +82,8 @@ O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer mo
 
 | Entrada | O que faz |
 |---|---|
-| **Números** | Pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`), como apertar vários botões na cabine. |
+| **Números** | Botões da **cabine**: pede um ou mais andares de uma vez, separados por espaço (ex.: `5 8 2`). |
+| **Número + s / d** | Botões **↑/↓ do pavimento**: chama o elevador de fora, ex.: `3s` (no 3, quer subir) e `7d` (no 7, quer descer). No painel aparecem como `3↑` e `7↓`. O térreo não tem botão de descer e o último andar não tem botão de subir. Dá para misturar com a cabine: `8 3s 1 7d`. |
 | **A** | Abre a porta. Só funciona com o elevador parado; em movimento aparece o aviso `A porta só abre com o elevador parado`. |
 | **F** | Fecha a porta. Ao sair para o próximo pedido, a porta também fecha sozinha. |
 | **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
@@ -107,11 +109,12 @@ Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`
 1. **Atendimento normal:** digite `5 2 7`. O elevador vai atendendo conforme o SCAN (sobe 2 → 5 → 7) e para com a porta aberta em cada um.
 2. **SCAN indo ao extremo:** digite `0`. Como o elevador estava subindo, o SCAN segue até o extremo (9) e só depois inverte e desce até o térreo, como no exemplo do enunciado.
 3. **Pedido no caminho, com o elevador andando:** no térreo, digite `6` e, enquanto ele sobe (no andar 1), digite `3`. O 3 entra na lista na hora e o elevador para nele antes de seguir para o 6.
-4. **Pedido inválido:** digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar nem uma opção`.
-5. **Andar restrito sem cartão:** digite `9`. Aparece `O andar 9 é restrito: passe o cartão primeiro`.
-6. **Cartão errado:** `C`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
-7. **Cartão certo:** `C`, `joao` / `1234`; depois digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
-8. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. `L` (técnico) desliga os alarmes e o elevador retoma sozinho a descida até o 0.
+4. **Chamadas nos pavimentos:** com o elevador no 5, digite `8 3s 1 7d`. O painel mostra `8  3↑  1  7↓`, igual ao exemplo do enunciado. Digite também `0d 9s`: os dois são recusados, porque o térreo não tem botão de descer e o 9 não tem botão de subir.
+5. **Pedido inválido:** digite `15 x`. Aparecem os avisos `Andar 15 não existe (0 a 9)` e `"x" não é um andar nem uma opção`.
+6. **Andar restrito sem cartão:** digite `9`. Aparece `O andar 9 é restrito: passe o cartão primeiro`.
+7. **Cartão errado:** `C`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
+8. **Cartão certo:** `C`, `joao` / `1234`; depois digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
+9. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. `L` (técnico) desliga os alarmes e o elevador retoma sozinho a descida até o 0.
 
 ### Simulações prontas (opção T)
 
@@ -119,11 +122,11 @@ Para não depender de digitar tudo na hora, a opção **T** roda cenários já e
 
 | # | Simulação | O que mostra | Trajeto esperado |
 |---|---|---|---|
-| 1 | FCFS: exemplo do enunciado | Atende na ordem de chegada; passa pelo 7 sem parar | 5 → 8 → 3 → 1 → 7 (16 andares) |
+| 1 | FCFS: exemplo do enunciado | Pedidos 8, 3↑, 1, 7↓ (cabine e pavimentos); atende na ordem de chegada e passa pelo 7 sem parar | 5 → 8 → 3 → 1 → 7 (16 andares) |
 | 2 | SSTF: exemplo do enunciado | Sempre o mais próximo; no empate (3 e 7), prefere subir | 5 → 7 → 8 → 3 → 1 (10 andares) |
 | 3 | SCAN: exemplo do enunciado | Segue até o extremo do prédio e só então inverte | 5 → 7 → 8 → 9 → 3 → 1 (12 andares) |
 | 4 | SCAN nos extremos | Já estando no topo (ou no térreo), inverte na hora | 9 → 4 → 1 → 0 e depois 0 → 3 → 8 |
-| 5 | Casos limite | Pedido no próprio andar só abre a porta; botão repetido entra uma vez; andares 10 e -1 são recusados | 4 (0 andares) e 4 → 7 |
+| 5 | Casos limite | Pedido no próprio andar só abre a porta; botão repetido entra uma vez; andares 10 e -1 são recusados; `0↓` e `9↑` não existem | 4 (0 andares) e 4 → 7 |
 | 6 | Pedido com o elevador andando | O mesmo pedido feito no meio da viagem, nos 3 algoritmos | FCFS: 0 → 6 → 3; SSTF e SCAN: 0 → 3 → 6 |
 | 7 | Troca de algoritmo em execução | Começa em FCFS e troca para SSTF com pedidos pendentes | 5 → 8 → 7 → 3 → 1 (10 andares) |
 | 8 | Emergência no meio da viagem | Trava com os 3 alarmes; pedido feito na trava entra na lista, mas o elevador não anda; retoma ao liberar | 0 → 5 → 7 |
@@ -144,7 +147,7 @@ MenuConsole ──> PainelComando ──> ComandoElevador ──> ProxyElevador 
                                                                                └──> notifica a tela e os alarmes
 ```
 
-1. O **MenuConsole** lê o que o usuário digita e cria um **comando** (`IrParaOAndar(5)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
+1. O **MenuConsole** lê o que o usuário digita e cria um **comando** (`IrParaOAndar(5)`, `ChamarElevador(3, SUBIR)`, `AcionarAlarme`...), que é disparado pelo **PainelComando**.
 2. O comando fala com a central através do **ProxyElevador**, que recusa pedidos a andares restritos sem cartão (lançando `RequisicaoNegadaException`). Porta e alarme passam direto.
 3. A **CentralElevador** (única no sistema) guarda o pedido na lista do **ElevadorContexto**.
 4. Um **motor** (uma thread em segundo plano no `MenuConsole`) dá um passo da simulação a cada 1,2 s (`irParaProximoAndar()`), enquanto a thread principal continua lendo o teclado. As duas usam `synchronized (central)`, então apertar um botão e dar um passo nunca acontecem ao mesmo tempo. Quem decide o que acontece em cada passo é o **estado atual** do elevador:
@@ -164,7 +167,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Padrão | Onde | Para quê |
 |---|---|---|
-| **Command** | `comandos/`: `ComandoElevador` (abstrato), `IrParaOAndar`, `AbrirPorta`, `FecharPorta`, `AcionarAlarme`, `DesativarAlarme`; invoker `PainelComando` | Cada botão é um objeto com `executar()`. O painel aperta qualquer botão sem saber o que ele faz; um botão novo é só uma classe nova. |
+| **Command** | `comandos/`: `ComandoElevador` (abstrato), `IrParaOAndar`, `ChamarElevador`, `AbrirPorta`, `FecharPorta`, `AcionarAlarme`, `DesativarAlarme`; invoker `PainelComando` | Cada botão é um objeto com `executar()`. O painel aperta qualquer botão sem saber o que ele faz; um botão novo é só uma classe nova. |
 | **Proxy** | `proxy/ProxyElevador` (implementa `ElevadorInterface`, como a central) | Controle de acesso: andares restritos só com cartão. Os comandos recebem o proxy e não percebem a diferença. É o padrão do **requisito novo**. |
 | **Singleton** | `CentralElevador` (`iniciar` / `getInstance`) e `ProxyElevador` (`getInstance`) | Garante uma única central e um único proxy para comandos, menu e trava de segurança. |
 | **State** | `estados/`: `ElevadorContexto`, `EstadoElevador`, `Parado`, `Subindo`, `Descendo`, `Emergencia` | O "próximo passo" do elevador muda conforme o estado, sem cadeias de `if`. As regras da porta ficam no estado certo. |
@@ -181,7 +184,8 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Classe | Papel |
 |---|---|
 | `Main` | Monta o cenário: inicia a central, escolhe o algoritmo, registra alarmes, cadastra o cartão e o andar restrito, e inicia o menu. |
-| `ElevadorInterface` | Interface comum da central e do proxy: `adicionarRequisicao`, `abrirPorta`, `fecharPorta`, `notificarAlarme`, `desativarAlarme`. |
+| `Sentido` | Enum `SUBIR` / `DESCER` dos botões ↑/↓ dos pavimentos, com o símbolo mostrado no painel. |
+| `ElevadorInterface` | Interface comum da central e do proxy: `adicionarRequisicao`, `chamarElevador`, `abrirPorta`, `fecharPorta`, `notificarAlarme`, `desativarAlarme`. |
 | `CentralElevador` | Singleton. Dá os passos da simulação, troca o algoritmo e notifica tela e alarmes. |
 
 ### `comandos` (Command)
@@ -189,21 +193,21 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Classe | Papel |
 |---|---|
 | `ComandoElevador` | Classe abstrata: guarda a referência ao proxy e declara `executar()`. |
-| `IrParaOAndar`, `AbrirPorta`, `FecharPorta`, `AcionarAlarme`, `DesativarAlarme` | Comandos concretos, cada um chama um método da central. |
+| `IrParaOAndar`, `ChamarElevador`, `AbrirPorta`, `FecharPorta`, `AcionarAlarme`, `DesativarAlarme` | Comandos concretos, cada um chama um método da central. `IrParaOAndar` é o botão da cabine; `ChamarElevador` é o botão ↑/↓ do pavimento. |
 | `PainelComando` | Invoker: `setComando` e `apertarBotao`. |
 
 ### `proxy` (Proxy)
 
 | Classe | Papel |
 |---|---|
-| `ProxyElevador` | Verifica andares restritos e o cartão antes de repassar o pedido à central. |
+| `ProxyElevador` | Verifica andares restritos e o cartão antes de repassar o pedido da cabine à central. Chamadas ↑/↓ no pavimento passam direto (quem está na cobertura precisa poder descer). |
 | `RequisicaoNegadaException` | Exceção com o motivo da recusa, que a tela mostra ao usuário. |
 
 ### `estados` (State)
 
 | Classe | Papel |
 |---|---|
-| `ElevadorContexto` | Dados do elevador (andar atual, destino, porta, pedidos) e o estado e algoritmo atuais. Valida andares e reavalia o destino a cada andar (`reavaliarDestino`). |
+| `ElevadorContexto` | Dados do elevador (andar atual, destino, porta, pedidos e o sentido das chamadas nos pavimentos) e o estado e algoritmo atuais. Valida andares e reavalia o destino a cada andar (`reavaliarDestino`). |
 | `EstadoElevador` | Interface com `irParaProximoAndar(contexto)`. |
 | `Parado`, `Subindo`, `Descendo`, `Emergencia` | Estados concretos. |
 
@@ -259,7 +263,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | Sobe ou desce conforme o andar e o pedido da vez | ✅ | `Parado` compara o próximo andar com o atual e passa para `Subindo` ou `Descendo`. |
 | Porta fecha ao iniciar o percurso e abre ao chegar | ✅ | `Parado` fecha a porta ao trocar de estado; `Subindo`/`Descendo` abrem ao chegar ao destino. |
 | Painel com status, andar e lista de requisições | ✅ | `MenuConsole` desenha o quadro no formato do enunciado a cada passo, a partir do `PainelInfo`. |
-| Botões de subir/descer nos andares | ❌ Não implementado | Os pedidos são só números de andar, sem o sentido ↑/↓ de quem chama do pavimento. |
+| Botões de subir/descer nos andares | ✅ | Comando `ChamarElevador(andar, Sentido)`, digitado como `3s` / `7d`. O andar entra na mesma lista de pedidos e o sentido fica anotado no `ElevadorContexto`, para o painel mostrar `3↑` / `7↓` como no enunciado. Ao chegar no andar, cabine e chamadas daquele andar são atendidas juntas. Botões que não existem (`0↓`, último andar `↑`) são recusados. Como nos exemplos do enunciado, os algoritmos usam só o andar, e não o sentido. |
 | SCAN como protocolo principal | ✅ | `Main` usa `new SCAN()`. Reproduz o exemplo do enunciado: 5 → 7 → 8 → 9 → 3 → 1 (12 andares). |
 | Algoritmos FCFS, SSTF e SCAN selecionáveis sem mudar a central | ✅ | `central.setAlgoritmo(new FCFS() / new SSTF() / new SCAN())`. FCFS: 5 → 8 → 3 → 1 → 7 (16 andares). SSTF: 5 → 7 → 8 → 3 → 1 (10 andares). |
 | Ao terminar, fica parado no andar onde está | ✅ | Com a lista vazia, `Parado` não se move. |
@@ -273,7 +277,7 @@ São **7 padrões**. Uma explicação mais detalhada, com trechos de código, es
 |---|---|
 | SOLID | Cada classe tem uma responsabilidade (tela, comandos, acesso, estados, algoritmos). Novos comandos, estados, algoritmos, alarmes ou telas entram como classes novas, sem alterar as existentes (aberto/fechado). Comandos dependem de `ElevadorInterface`, a central de `UIObserver` e `SistemaDeAlarme`, o contexto de `SchedulingIterator`, sempre abstrações. |
 | Encapsulamento | Atributos privados; a lista de pedidos sai como lista não modificável; a tela recebe um `PainelInfo` imutável e não acessa a central diretamente para desenhar. |
-| Exceções | `RequisicaoNegadaException` (andar restrito, senha errada); `IllegalArgumentException` (andar fora do prédio); `IllegalStateException` (central não iniciada ou iniciada duas vezes, movimento além dos limites). O menu captura e mostra a mensagem, sem derrubar o programa. |
+| Exceções | `RequisicaoNegadaException` (andar restrito, senha errada); `IllegalArgumentException` (andar fora do prédio, botão ↑/↓ que não existe); `IllegalStateException` (central não iniciada ou iniciada duas vezes, movimento além dos limites). O menu captura e mostra a mensagem, sem derrubar o programa. |
 | Reuso | Classes base abstratas `ComandoElevador`, `AlgoritmoEscalonamento` e `Simulacao` concentram o código comum. |
 | Baixo acoplamento | A central não conhece o console nem os alarmes concretos; os algoritmos não conhecem os estados. |
 | Mínimo de 5 padrões | 7 padrões (ver tabela acima). |

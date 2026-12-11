@@ -10,11 +10,11 @@ public final class PainelInfo {
     private final int andarAtual;
     private final int ultimoAndar;
     private final String status;              // "Parado", "Subindo", "Descendo", "Emergencia"
-    private final List<Integer> requisicoes;
+    private final List<String> requisicoes;   // já no formato do painel: 8, 3↑, 7↓
     private final boolean portaAberta;
     private final List<String> alarmesAtivos; // nomes dos dispositivos ligados
 
-    public PainelInfo(int andarAtual, int ultimoAndar, String status, List<Integer> requisicoes,
+    public PainelInfo(int andarAtual, int ultimoAndar, String status, List<String> requisicoes,
             boolean portaAberta, List<String> alarmesAtivos) {
         this.andarAtual = andarAtual;
         this.ultimoAndar = ultimoAndar;
@@ -27,7 +27,7 @@ public final class PainelInfo {
     public int getAndarAtual() { return andarAtual; }
     public int getUltimoAndar() { return ultimoAndar; }
     public String getStatus() { return status; }
-    public List<Integer> getRequisicoes() { return Collections.unmodifiableList(requisicoes); }
+    public List<String> getRequisicoes() { return Collections.unmodifiableList(requisicoes); }
     public boolean isPortaAberta() { return portaAberta; }
     public List<String> getAlarmesAtivos() { return Collections.unmodifiableList(alarmesAtivos); }
     public boolean emAlarme() { return !alarmesAtivos.isEmpty(); }

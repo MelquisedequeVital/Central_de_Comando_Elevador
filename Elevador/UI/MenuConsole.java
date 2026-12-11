@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Scanner;
 
 import Elevador.CentralElevador;
+import Elevador.Sentido;
 import Elevador.comandos.AbrirPorta;
 import Elevador.comandos.AcionarAlarme;
+import Elevador.comandos.ChamarElevador;
 import Elevador.comandos.ComandoElevador;
 import Elevador.comandos.DesativarAlarme;
 import Elevador.comandos.FecharPorta;
@@ -86,7 +88,8 @@ public class MenuConsole implements Menu {
             System.out.println(" Elevador travado em emergência.");
             System.out.println(" L) Liberar elevador (técnico)    S) Sair");
         } else {
-            System.out.println(" Digite o(s) andar(es), ex.: 5 8 2 (0 a " + central.getUltimoAndar() + ")");
+            System.out.println(" Cabine: digite o(s) andar(es), ex.: 5 8 2 (0 a " + central.getUltimoAndar() + ")");
+            System.out.println(" Pavimento: andar + s (subir) ou d (descer), ex.: 3s 7d");
             System.out.println(" A) Abrir porta    F) Fechar porta    E) Botão de emergência");
             System.out.println(" C) Passar cartão    T) Simulações    S) Sair");
         }
@@ -155,15 +158,31 @@ public class MenuConsole implements Menu {
         }
     }
 
-    // aceita vários andares de uma vez, como na cabine: "5 8 2"
+    // aceita vários botões de uma vez, misturando cabine e pavimentos: "5 8 3s 7d"
     private void pedirAndares(String linha) {
         for (String parte : linha.split("\\s+")) {
             try {
-                apertar(new IrParaOAndar(Integer.parseInt(parte)));
+                apertar(criarBotao(parte));
             } catch (NumberFormatException e) {
                 mostrarMensagem("\"" + parte + "\" não é um andar nem uma opção");
             }
         }
+    }
+
+    // "5" = botão 5 da cabine; "3s" / "7d" = botão de subir no 3 / de descer no 7
+    private ComandoElevador criarBotao(String parte) {
+        String texto = parte.toLowerCase();
+        if (texto.endsWith("s")) {
+            return new ChamarElevador(Integer.parseInt(semUltimaLetra(texto)), Sentido.SUBIR);
+        }
+        if (texto.endsWith("d")) {
+            return new ChamarElevador(Integer.parseInt(semUltimaLetra(texto)), Sentido.DESCER);
+        }
+        return new IrParaOAndar(Integer.parseInt(texto));
+    }
+
+    private String semUltimaLetra(String texto) {
+        return texto.substring(0, texto.length() - 1);
     }
 
     // leitor de cartão: libera UM pedido a andar restrito
@@ -266,8 +285,8 @@ public class MenuConsole implements Menu {
     //   porta: fechada | alarmes: nenhum
     private String desenharPainel(PainelInfo info) {
         String lista = "";
-        for (Integer andar : info.getRequisicoes()) {
-            lista += andar + "  ";
+        for (String requisicao : info.getRequisicoes()) {
+            lista += requisicao + "  ";
         }
         lista = " " + lista.trim();
         String status = " " + textoDoStatus(info.getStatus()) + "  [ " + info.getAndarAtual() + " ]";

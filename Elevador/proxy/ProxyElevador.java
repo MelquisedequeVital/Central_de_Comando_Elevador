@@ -7,6 +7,7 @@ import java.util.Set;
 
 import Elevador.CentralElevador;
 import Elevador.ElevadorInterface;
+import Elevador.Sentido;
 
 // fica na frente da CentralElevador: os comandos falam com o proxy achando que é a central
 // o proxy controla o acesso: andares restritos só com cartão (mock: nome e senha)
@@ -66,6 +67,13 @@ public class ProxyElevador implements ElevadorInterface {
     }
 
     // ---------- passam direto ----------
+
+    // chamar o elevador até o andar não pede cartão: quem está na cobertura precisa poder descer
+    // (o cartão controla quem ENTRA no andar restrito pela cabine, não quem sai dele)
+    @Override
+    public void chamarElevador(int andar, Sentido sentido) {
+        central.chamarElevador(andar, sentido);
+    }
 
     @Override
     public void abrirPorta() {

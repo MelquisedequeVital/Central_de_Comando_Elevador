@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import Elevador.CentralElevador;
+import Elevador.Sentido;
 import Elevador.UI.UIObserver;
 import Elevador.comandos.AcionarAlarme;
+import Elevador.comandos.ChamarElevador;
 import Elevador.comandos.ComandoElevador;
 import Elevador.comandos.DesativarAlarme;
 import Elevador.comandos.IrParaOAndar;
@@ -83,6 +85,12 @@ public abstract class Simulacao {
         for (int andar : andares) {
             apertar(new IrParaOAndar(andar));
         }
+        esperar();
+    }
+
+    // aperta o botão ↑ ou ↓ do lado de fora, no pavimento
+    protected void chamar(int andar, Sentido sentido) {
+        apertar(new ChamarElevador(andar, sentido));
         esperar();
     }
 

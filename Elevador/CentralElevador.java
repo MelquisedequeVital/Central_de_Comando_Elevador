@@ -63,6 +63,12 @@ public class CentralElevador implements ElevadorInterface {
         notificarUI();
     }
 
+    @Override
+    public void chamarElevador(int andar, Sentido sentido) {
+        elevador.adicionarChamada(andar, sentido);
+        notificarUI();
+    }
+
     // ex.: central.setAlgoritmo(new SSTF())
     // a central entrega o contexto pro algoritmo, assim quem está de fora não precisa conhecê-lo
     public void setAlgoritmo(AlgoritmoEscalonamento algoritmo) {
@@ -146,9 +152,22 @@ public class CentralElevador implements ElevadorInterface {
                 elevador.getAndarAtual(),
                 elevador.getUltimoAndar(),
                 getStatus(),
-                elevador.getRequisicoes(),
+                rotulosDasRequisicoes(),
                 elevador.isPortaAberta(),
                 alarmesAtivos);
+    }
+
+    // como cada pedido aparece no painel: "8" (cabine), "3↑" e "7↓" (chamadas nos pavimentos)
+    private List<String> rotulosDasRequisicoes() {
+        List<String> rotulos = new ArrayList<>();
+        for (Integer andar : elevador.getRequisicoes()) {
+            String rotulo = String.valueOf(andar);
+            for (Sentido sentido : elevador.getSentidosChamados(andar)) {
+                rotulo += sentido.getSimbolo();
+            }
+            rotulos.add(rotulo);
+        }
+        return rotulos;
     }
 
     // ---------- leitura (para a UI montar o painel) ----------
