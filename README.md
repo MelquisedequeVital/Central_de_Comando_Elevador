@@ -313,7 +313,6 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Requisito | Situação |
 |---|---|
-| E1: povoar dados a partir de CSV | ❌ Ainda não implementado: o cenário (andares, algoritmo, usuário e andar restrito) é configurado no `Main`. |
 | E2: fácil de executar em outra máquina | ✅ Só precisa do JDK; dois comandos (ver [Como executar](#como-executar)). |
 | E3: cenário de simulação organizado | ✅ 9 [simulações prontas](#simulações-prontas-opção-t) na lista da janela ou na opção **T** do console, além do [roteiro de demonstração](#roteiro-de-demonstração) manual. |
 
