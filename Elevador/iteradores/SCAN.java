@@ -5,25 +5,22 @@ public class SCAN extends AlgoritmoEscalonamento {
 
     private boolean subindo = true; // sentido da varredura (começa subindo, como no enunciado)
 
+    // pode ser chamado a cada andar (o elevador reavalia o destino andando),
+    // por isso o sentido só vira quando o elevador REALMENTE chega no extremo
     @Override
     public Integer prox() {
         Integer proximo = proximoNoSentido();
         if (proximo != null) {
             return proximo; // ainda tem pedido no caminho
         }
-        return irAteOExtremoEInverter();
-    }
 
-    // acabaram os pedidos nesse sentido: vai até o fim do prédio e vira o sentido
-    // se já estiver no extremo, vira o sentido e já devolve o próximo pedido do outro lado
-    private Integer irAteOExtremoEInverter() {
         int extremo = extremoDoSentido();
-        inverterSentido();
-
-        if (estaNoAndar(extremo)) {
-            return proximoNoSentido();
+        if (!estaNoAndar(extremo)) {
+            return extremo; // acabaram os pedidos nesse sentido: segue até o fim do prédio
         }
-        return extremo;
+
+        inverterSentido(); // chegou no fim: vira e pega o pedido mais perto do outro lado
+        return proximoNoSentido();
     }
 
     // pedido mais perto na direção em que o elevador está indo, ou null se não tiver nenhum

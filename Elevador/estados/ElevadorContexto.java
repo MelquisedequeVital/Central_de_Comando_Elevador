@@ -136,6 +136,20 @@ public class ElevadorContexto {
         return andarAtual == destino;
     }
 
+    // usado por Subindo/Descendo a cada andar: pergunta de novo ao iterador
+    // se ele agora aponta pra um andar NO CAMINHO (entre o atual e o destino), o elevador para lá antes
+    // andares fora do caminho são ignorados: o elevador nunca muda de sentido andando
+    public void reavaliarDestino() {
+        Integer proximo = proximaRequisicao();
+        if (proximo != null && estaNoCaminho(proximo)) {
+            destino = proximo;
+        }
+    }
+
+    private boolean estaNoCaminho(int andar) {
+        return andar >= Math.min(andarAtual, destino) && andar <= Math.max(andarAtual, destino);
+    }
+
     // ---------- requisições ----------
 
     public void adicionarRequisicao(int andar) {

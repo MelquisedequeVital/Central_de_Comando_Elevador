@@ -5,6 +5,7 @@ public class Descendo implements EstadoElevador {
     @Override
     public void irParaProximoAndar(ElevadorContexto elevador) {
         elevador.descerUmAndar();
+        elevador.reavaliarDestino(); // pedido novo no caminho? para nele antes
 
         if (elevador.chegouNoDestino()) {
             elevador.removerRequisicao(elevador.getDestino());

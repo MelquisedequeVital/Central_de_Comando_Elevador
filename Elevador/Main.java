@@ -6,6 +6,7 @@ import Elevador.alarmes.Alarme;
 import Elevador.alarmes.LampadaAlerta;
 import Elevador.alarmes.TravaDeSeguranca;
 import Elevador.iteradores.SCAN;
+import Elevador.iteradores.SSTF;
 import Elevador.proxy.ProxyElevador;
 
 public class Main {
@@ -13,7 +14,7 @@ public class Main {
     public static void main(String[] args) {
         // 1) central primeiro: todo o resto depende dela
         CentralElevador central = CentralElevador.iniciar(9); // térreo + 9 andares
-        central.setAlgoritmo(new SCAN());
+        central.setAlgoritmo(new SSTF());
 
         // 2) observadores do botão de emergência
         central.addAlarme(new Alarme());
