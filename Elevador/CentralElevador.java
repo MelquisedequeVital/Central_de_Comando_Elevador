@@ -102,6 +102,7 @@ public class CentralElevador implements ElevadorInterface {
     public void notificarAlarme() {
         for (SistemaDeAlarme alarme : alarmes) {
             alarme.acionarAlarme();
+            avisarUI(alarme.getAvisoAcionado());
         }
         notificarUI();
     }
@@ -110,6 +111,7 @@ public class CentralElevador implements ElevadorInterface {
     public void desativarAlarme() {
         for (SistemaDeAlarme alarme : alarmes) {
             alarme.desativarAlarme();
+            avisarUI(alarme.getAvisoDesativado());
         }
         notificarUI();
     }
@@ -139,6 +141,13 @@ public class CentralElevador implements ElevadorInterface {
         PainelInfo info = criarPainelInfo();
         for (UIObserver observador : uiObservadores) {
             observador.atualizaInterface(info);
+        }
+    }
+
+    // aviso de texto pra todas as UIs (ex.: cada alarme dizendo que ligou)
+    private void avisarUI(String mensagem) {
+        for (UIObserver observador : uiObservadores) {
+            observador.mostrarMensagem(mensagem);
         }
     }
 

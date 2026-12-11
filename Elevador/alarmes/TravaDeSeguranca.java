@@ -23,4 +23,15 @@ public class TravaDeSeguranca implements SistemaDeAlarme {
     public boolean isAtivo() {
         return travada;
     }
+
+    @Override
+    public String getAvisoAcionado() {
+        return "Trava de segurança acionada: elevador parado no andar "
+                + CentralElevador.getInstance().getAndarAtual() + " com a porta aberta";
+    }
+
+    @Override
+    public String getAvisoDesativado() {
+        return "Trava de segurança liberada: o elevador volta a atender os pedidos";
+    }
 }

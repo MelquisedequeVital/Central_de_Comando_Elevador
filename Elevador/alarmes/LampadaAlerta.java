@@ -17,5 +17,15 @@ public class LampadaAlerta implements SistemaDeAlarme {
     public boolean isAtivo() {
         return acesa;
     }
+
+    @Override
+    public String getAvisoAcionado() {
+        return "Lâmpada de alerta acesa";
+    }
+
+    @Override
+    public String getAvisoDesativado() {
+        return "Lâmpada de alerta apagada";
+    }
 }
 
