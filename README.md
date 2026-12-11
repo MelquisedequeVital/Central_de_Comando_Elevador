@@ -106,7 +106,7 @@ O elevador anda sozinho, um andar a cada 1,2 s. **Dá para digitar a qualquer mo
 | **Número + s / d** | Botões **↑/↓ do pavimento**: chama o elevador de fora, ex.: `3s` (no 3, quer subir) e `7d` (no 7, quer descer). No painel aparecem como `3↑` e `7↓`. O térreo não tem botão de descer e o último andar não tem botão de subir. Dá para misturar com a cabine: `8 3s 1 7d`. |
 | **A** | Abre a porta. Só funciona com o elevador parado; em movimento aparece o aviso `A porta só abre com o elevador parado`. |
 | **F** | Fecha a porta. Ao sair para o próximo pedido, a porta também fecha sozinha. |
-| **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. |
+| **E** | Aperta o botão de emergência: o alarme e a lâmpada acendem e a trava de segurança prende o elevador no andar, com a porta aberta. Cada dispositivo avisa na tela o que fez (`Alarme sonoro tocando`, `Lâmpada de alerta acesa`, `Trava de segurança acionada: elevador parado no andar 3 com a porta aberta`). |
 | **C** | Passa o cartão de acesso (usuário e senha). Libera **um** pedido para um andar restrito. |
 | **T** | Abre a lista de [simulações prontas](#simulações-prontas-opção-t) e roda a escolhida. |
 | **S** | Encerra a central. |
@@ -134,7 +134,7 @@ Com o elevador em emergência, o menu muda para `L) Liberar elevador (técnico)`
 6. **Andar restrito sem cartão:** digite `9`. Aparece `O andar 9 é restrito: passe o cartão primeiro`.
 7. **Cartão errado:** `C`, usuário `joao`, senha `0000`. Aparece `Usuário ou senha inválidos`.
 8. **Cartão certo:** `C`, `joao` / `1234`; depois digite `9`. O elevador sobe até a cobertura. Pedindo `9` de novo depois de sair de lá, o cartão é exigido outra vez (vale para um pedido).
-9. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e o menu só oferece liberar. `L` (técnico) desliga os alarmes e o elevador retoma sozinho a descida até o 0.
+9. **Emergência no meio da viagem:** digite `0` e, enquanto ele desce, `E`. O elevador trava no andar em que está, o painel mostra `EMERGÊNCIA` e os alarmes ativos (`Alarme, LampadaAlerta, TravaDeSeguranca`), e os avisos de cada alarme aparecem na tela; o menu só oferece liberar. `L` (técnico) desliga os alarmes (cada um avisa que desligou) e o elevador retoma sozinho a descida até o 0.
 
 ### Simulações prontas (opção T)
 
@@ -175,7 +175,31 @@ ou MenuConsole   (invoker)         (IrParaOAndar...)   (andar restrito?)  (únic
    - **Subindo / Descendo**: anda um andar e pergunta de novo ao algoritmo (`reavaliarDestino()`); se ele apontar um andar **no caminho**, o elevador para lá antes. Ao chegar ao destino, remove o pedido da lista, volta a *Parado* e abre a porta.
    - **Emergencia**: não se move até o técnico liberar.
 5. Os algoritmos (**FCFS, SSTF, SCAN**) só **leem** a lista viva de pedidos; quem remove é o estado ao chegar. Assim, um pedido feito com o elevador andando entra na conta já no andar seguinte.
-6. A cada mudança, a central monta um **PainelInfo** (uma "foto" só de leitura do elevador) e avisa os observadores da tela. No botão de emergência, avisa também os observadores de alarme.
+6. A cada mudança, a central monta um **PainelInfo** (uma "foto" só de leitura do elevador) e avisa os observadores da tela. No botão de emergência, avisa também os observadores de alarme: cada um reage (sirene, lâmpada, trava) e devolve uma frase dizendo o que fez (`getAvisoAcionado()`), que a central repassa à tela com `mostrarMensagem`. Assim nenhum alarme precisa conhecer a tela.
+
+### Mapa de estados
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Em funcionamento" as Normal {
+        [*] --> Parado
+        Parado --> Subindo : pedido acima
+        Parado --> Descendo : pedido abaixo
+        Subindo --> Parado : chegou
+        Descendo --> Parado : chegou
+    }
+    Normal --> Emergencia : botão de emergência
+    Emergencia --> Normal : técnico libera
+```
+
+| Estado | O que faz a cada passo do controlador |
+|---|---|
+| **Parado** | Pergunta ao algoritmo o próximo andar. Se está acima ou abaixo, fecha a porta e vira *Subindo* ou *Descendo*; se é o próprio andar, só abre a porta; sem pedido, espera. |
+| **Subindo / Descendo** | Anda um andar e reavalia o destino (para antes se houver pedido no caminho). Ao chegar, tira o pedido da lista, volta a *Parado* e abre a porta. |
+| **Emergencia** | Nada: o elevador não anda, a porta fica aberta e os pedidos continuam guardados. |
+
+A entrada e a saída da **Emergencia** não dependem do passo: acontecem na hora em que o botão é apertado (a `TravaDeSeguranca` trava o elevador, de qualquer estado) e quando o técnico libera (o elevador volta a *Parado* e retoma os pedidos).
 
 No Swing, os cliques não mexem na central direto da thread da janela: vão para uma fila de ações (uma thread própria), e a janela só é redesenhada pela thread do Swing (`SwingUtilities.invokeLater`). Assim a janela nunca congela, nem durante uma simulação.
 
@@ -194,7 +218,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 | **Singleton** | `CentralElevador` (`iniciar` / `getInstance`) e `ProxyElevador` (`getInstance`) | Garante uma única central e um único proxy para comandos, menu e trava de segurança. |
 | **State** | `estados/`: `ElevadorContexto`, `EstadoElevador`, `Parado`, `Subindo`, `Descendo`, `Emergencia` | O "próximo passo" do elevador muda conforme o estado, sem cadeias de `if`. As regras da porta ficam no estado certo. |
 | **Iterator / Strategy** | `iteradores/`: `SchedulingIterator` (`temProx` / `prox`), `AlgoritmoEscalonamento` (abstrato), `FCFS`, `SSTF`, `SCAN` | Cada algoritmo percorre a lista de pedidos numa ordem diferente e pode ser trocado com `central.setAlgoritmo(...)` sem alterar a central. |
-| **Observer** | `UI/UIObserver` (tela) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. |
+| **Observer** | `UI/UIObserver` (tela) e `alarmes/SistemaDeAlarme` (`Alarme`, `LampadaAlerta`, `TravaDeSeguranca`); sujeito: `CentralElevador` | A central avisa a tela a cada mudança e avisa os alarmes no botão de emergência, conhecendo só as interfaces. Cada alarme devolve uma frase dizendo o que fez e a central a repassa à tela. |
 
 ---
 
@@ -247,7 +271,7 @@ São **6 padrões**. Uma explicação mais detalhada, com trechos de código, es
 
 | Classe | Papel |
 |---|---|
-| `SistemaDeAlarme` | Interface dos observadores: `acionarAlarme`, `desativarAlarme`, `isAtivo`. |
+| `SistemaDeAlarme` | Interface dos observadores: `acionarAlarme`, `desativarAlarme`, `isAtivo` e os avisos `getAvisoAcionado` / `getAvisoDesativado`, que a central mostra na tela. |
 | `Alarme`, `LampadaAlerta` | Ligam e desligam um indicador. |
 | `TravaDeSeguranca` | Trava o elevador (estado `Emergencia`) e o libera. |
 
